@@ -1,0 +1,26 @@
+{
+  "source": "data/processed/flood_model_data.csv",
+  "method": "chronological split, no shuffling",
+  "test_start": "2021-01-01",
+  "purged_boundary_rows": [
+    "2020-12-31"
+  ],
+  "train": {
+    "rows": 7268,
+    "share_of_rows": 0.801,
+    "first_date": "2000-01-02",
+    "last_date": "2020-12-30",
+    "flood_days": 121,
+    "flood_rate": 0.0166,
+    "new_flood_days": 17
+  },
+  "test": {
+    "rows": 1806,
+    "share_of_rows": 0.199,
+    "first_date": "2021-01-01",
+    "last_date": "2025-12-30",
+    "flood_days": 22,
+    "flood_rate": 0.0122,
+    "new_flood_days": 3
+  }
+}

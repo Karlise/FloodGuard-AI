@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>River Flood Forecast – Ohio River at Cannelton</title>
+<style>
+  :root {
+    --page: #f4f4f1; --surface: #ffffff; --ink: #0b0b0b; --ink-2: #52514e; --muted: #898781;
+    --line: #e1e0d9; --line-strong: #c3c2b7; --blue: #2a78d6; --blue-dark: #1c5cab; --blue-soft: #eaf2fc;
+    --critical: #d03b3b; --critical-bg: #fdf0f0; --good: #006300; --good-bg: #edf7ed; --warn-bg: #fff8e6; --warn: #fab219;
+    --radius: 14px; --shadow: 0 1px 2px rgba(0,0,0,.04), 0 4px 16px rgba(0,0,0,.05);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--page); color: var(--ink); }
+  header { background: linear-gradient(135deg, #104281, #2a78d6); color: #fff; }
+  .head-inner { max-width: 880px; margin: 0 auto; padding: 28px 20px 70px; }
+  header h1 { margin: 0; font-size: 26px; letter-spacing: -.01em; }
+  header p { margin: 6px 0 0; color: #dbe8f8; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; padding: 4px 10px; border-radius: 999px;
+          background: rgba(255,255,255,.15); font-size: 12.5px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #9ec5f4; }
+  .dot.ok { background: #7ee07e; } .dot.bad { background: #ff9c9c; }
+  main { max-width: 880px; margin: -48px auto 40px; padding: 0 20px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+          padding: 22px; margin-bottom: 18px; }
+  .tabs { display: flex; gap: 6px; background: var(--page); padding: 5px; border-radius: 12px; margin-bottom: 20px; }
+  .tab { flex: 1; padding: 10px 12px; border: 0; border-radius: 9px; background: transparent; font: inherit; font-weight: 600;
+         color: var(--ink-2); cursor: pointer; }
+  .tab[aria-selected="true"] { background: var(--surface); color: var(--blue-dark); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .tab small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); }
+  h2 { font-size: 17px; margin: 0 0 4px; } .lead { margin: 0 0 18px; color: var(--ink-2); font-size: 14px; }
+  label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 4px; }
+  .hint { display: block; color: var(--ink-2); font-size: 12.5px; margin-top: 4px; }
+  input { width: 100%; padding: 9px 11px; font: inherit; border: 1px solid var(--line-strong); border-radius: 8px; background: #fff;
+          font-variant-numeric: tabular-nums; }
+  input:focus { outline: 2px solid var(--blue); outline-offset: 1px; border-color: var(--blue); }
+  input[aria-invalid="true"] { border-color: var(--critical); background: var(--critical-bg); }
+  input:disabled { background: var(--page); color: var(--muted); }
+  .field-error { color: var(--critical); font-size: 12.5px; margin-top: 4px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .history { display: grid; grid-template-columns: 1.1fr 1fr 1.2fr; gap: 6px 12px; align-items: center; margin-top: 8px; }
+  .history .h { font-size: 12px; font-weight: 600; color: var(--ink-2); text-transform: uppercase; letter-spacing: .03em; }
+  .history .d { font-size: 13.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .history .d b { color: var(--ink); font-weight: 600; }
+  .chart { margin-top: 14px; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px 4px; background: #fcfcfb; }
+  .chart svg { width: 100%; height: 130px; display: block; }
+  .chart .cap { font-size: 12px; color: var(--muted); }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 18px; }
+  .btn { padding: 11px 20px; font: inherit; font-weight: 600; color: #fff; background: var(--blue); border: 0; border-radius: 9px; cursor: pointer; }
+  .btn:hover { background: var(--blue-dark); } .btn:disabled { opacity: .6; cursor: wait; }
+  .ghost { padding: 7px 11px; font: inherit; font-size: 13px; color: var(--blue-dark); background: #fff; border: 1px solid var(--line);
+           border-radius: 8px; cursor: pointer; } .ghost:hover { background: var(--blue-soft); }
+  .examples { color: var(--ink-2); font-size: 13px; margin-left: auto; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .banner { display: flex; gap: 14px; align-items: center; padding: 18px; border-radius: 12px; margin-bottom: 18px; }
+  .banner .icon { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; flex: none; color: #fff; }
+  .banner strong { font-size: 21px; display: block; letter-spacing: -.01em; }
+  .banner.high { background: var(--critical-bg); border: 1px solid var(--critical); } .banner.high strong { color: var(--critical); }
+  .banner.high .icon { background: var(--critical); }
+  .banner.low { background: var(--good-bg); border: 1px solid var(--good); } .banner.low strong { color: var(--good); }
+  .banner.low .icon { background: var(--good); }
+  .prob { display: flex; justify-content: space-between; align-items: baseline; }
+  .prob b { font-size: 22px; font-variant-numeric: tabular-nums; }
+  .meter { position: relative; height: 12px; background: var(--line); border-radius: 6px; margin: 8px 0 4px; }
+  .meter .fill { position: absolute; inset: 0 auto 0 0; border-radius: 6px; background: var(--blue); transition: width .4s; }
+  .meter .mark { position: absolute; top: -5px; bottom: -5px; width: 2px; background: var(--ink); }
+  .meter-labels { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; }
+  .warnings { background: var(--warn-bg); border: 1px solid var(--warn); border-radius: 10px; padding: 10px 14px; margin-top: 16px; font-size: 14px; }
+  .warnings ul { margin: 4px 0 0; padding-left: 18px; }
+  .error-box { background: var(--critical-bg); border: 1px solid var(--critical); border-radius: 10px; padding: 12px 14px; }
+  footer { max-width: 880px; margin: 0 auto 30px; padding: 0 20px; color: var(--muted); font-size: 12.5px; }
+  [hidden] { display: none !important; }
+  @media (max-width: 620px) { .row { grid-template-columns: 1fr; } .history { grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+                              .examples { margin-left: 0; } .head-inner { padding-bottom: 64px; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="head-inner">
+    <h1>River Flood Forecast</h1>
+    <p>Ohio River at Cannelton, Indiana · USGS gauge 03303280 · flood stage 42 ft</p>
+    <span class="pill"><span class="dot" id="status-dot"></span><span id="api-status">Connecting…</span></span>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" id="tab-3day" aria-selected="true" aria-controls="panel-3day">3-day forecast<small>main model</small></button>
+      <button class="tab" role="tab" id="tab-1day" aria-selected="false" aria-controls="panel-1day">Next-day forecast<small>tomorrow only</small></button>
+    </div>
+
+    <!-- ===== 3-day forecast ===== -->
+    <form id="panel-3day" role="tabpanel" aria-labelledby="tab-3day" novalidate>
+      <h2>Will the river flood in 3 days?</h2>
+      <p class="lead">Enter the daily mean river level for the last 8 days and the river flow for the last 7 days.</p>
+      <div class="row">
+        <div>
+          <label for="f3-date">Date to check</label>
+          <input id="f3-date" type="date" required>
+          <span class="hint">Today or a future date. Readings end 3 days before it.</span>
+          <div class="field-error" id="err-f3-date"></div>
+        </div>
+      </div>
+      <div class="history" id="history" aria-describedby="hist-hint">
+        <div class="h">Day</div><div class="h">River level (ft)</div><div class="h">River flow (ft³/s)</div>
+      </div>
+      <div class="field-error" id="err-f3-levels"></div>
+      <div class="chart" aria-hidden="true"><svg id="spark" viewBox="0 0 600 130" preserveAspectRatio="none"></svg>
+        <div class="cap">River level you entered · dashed line = flood stage 42 ft</div></div>
+      <div class="actions">
+        <button class="btn" id="submit-3day" type="submit">Check flood risk</button>
+        <span class="examples">Try:
+          <button type="button" class="ghost" data-ex3="flood">Real flood start (Mar 2021)</button>
+          <button type="button" class="ghost" data-ex3="normal">Normal summer (Jul 2024)</button>
+          <button type="button" class="ghost" data-ex3="clear">Clear</button>
+        </span>
+      </div>
+    </form>
+
+    <!-- ===== next-day forecast ===== -->
+    <form id="panel-1day" role="tabpanel" aria-labelledby="tab-1day" novalidate hidden>
+      <h2>Will the river flood tomorrow?</h2>
+      <p class="lead">Enter the river level for the two days before the date to check.</p>
+      <div class="row">
+        <div>
+          <label for="forecast_date">Date to check</label>
+          <input id="forecast_date" type="date" required>
+          <span class="hint">Today or a future date.</span>
+          <div class="field-error" id="err-forecast_date"></div>
+        </div>
+        <div></div>
+        <div>
+          <label for="level_2_days_before_ft">River level on <span id="day1-label">day 1</span> (ft)</label>
+          <input id="level_2_days_before_ft" type="number" step="0.01" min="0" max="80" required placeholder="e.g. 40.0">
+          <div class="field-error" id="err-level_2_days_before_ft"></div>
+        </div>
+        <div>
+          <label for="level_1_day_before_ft">River level on <span id="day2-label">day 2</span> (ft)</label>
+          <input id="level_1_day_before_ft" type="number" step="0.01" min="0" max="80" required placeholder="e.g. 41.5">
+          <div class="field-error" id="err-level_1_day_before_ft"></div>
+        </div>
+      </div>
+      <span class="hint" id="change-text" aria-live="polite"></span>
+      <div class="actions">
+        <button class="btn" id="submit-1day" type="submit">Check flood risk</button>
+        <span class="examples">Try:
+          <button type="button" class="ghost" data-ex1="normal">Normal river</button>
+          <button type="button" class="ghost" data-ex1="rising">Near flood, rising</button>
+          <button type="button" class="ghost" data-ex1="flood">Already flooding</button>
+        </span>
+      </div>
+    </form>
+  </section>
+
+  <section id="error" class="card" hidden aria-live="polite"></section>
+
+  <section id="result" class="card" hidden aria-live="polite">
+    <div id="banner" class="banner"><span class="icon" id="banner-icon" aria-hidden="true"></span>
+      <div><strong id="banner-text"></strong><span id="banner-date" class="hint"></span></div></div>
+    <div class="prob"><span>Flood probability</span><b id="prob"></b></div>
+    <div class="meter" role="img" id="meter"><div class="fill" id="fill"></div><div class="mark" id="mark"></div></div>
+    <div class="meter-labels"><span>0%</span><span id="thr-label"></span><span>100%</span></div>
+    <div id="warnings" class="warnings" hidden><b>Please note</b><ul id="warning-list"></ul></div>
+  </section>
+</main>
+<footer>Advisory only. Always follow official National Weather Service flood warnings.</footer>
+
+<script>
+const API = "";                                   // same server as this page
+const $ = (id) => document.getElementById(id);
+let TODAY = new Date().toISOString().slice(0, 10);
+
+/* ---------- dates ---------- */
+function addDays(iso, n) { const d = new Date(iso + "T00:00:00"); d.setDate(d.getDate() + n);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
+const shortDate = (iso) => new Date(iso + "T00:00:00").toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+const longDate = (iso) => new Date(iso + "T00:00:00").toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+
+/* ---------- tabs ---------- */
+function showTab(which) {
+  for (const t of ["3day", "1day"]) {
+    $(`tab-${t}`).setAttribute("aria-selected", String(t === which));
+    $(`panel-${t}`).hidden = t !== which;
+  }
+  $("result").hidden = true; $("error").hidden = true;
+}
+$("tab-3day").onclick = () => showTab("3day");
+$("tab-1day").onclick = () => showTab("1day");
+
+/* ---------- shared result / error display ---------- */
+function showError(msg) {
+  $("result").hidden = true; $("error").innerHTML = "";
+  const box = document.createElement("div"); box.className = "error-box"; box.textContent = msg;
+  $("error").appendChild(box); $("error").hidden = false;
+}
+function showResult(r, horizonText) {
+  const high = r.high_risk;
+  $("banner").className = `banner ${high ? "high" : "low"}`;
+  $("banner-icon").textContent = high ? "!" : "✓";
+  $("banner-text").textContent = r.flood_risk;
+  $("banner-date").textContent = `${horizonText} · ${longDate(r.forecast_date)}`;
+  const p = r.probability * 100, t = r.decision_threshold * 100;
+  $("prob").textContent = `${p.toFixed(1)}%`;
+  $("fill").style.width = `${p}%`; $("fill").style.background = high ? "var(--critical)" : "var(--blue)";
+  $("mark").style.left = `${t}%`;
+  $("thr-label").textContent = `warning at ${t.toFixed(0)}%`;
+  $("meter").setAttribute("aria-label", `Probability ${p.toFixed(1)} percent, warning at ${t.toFixed(0)} percent`);
+  const list = $("warning-list"); list.innerHTML = "";
+  r.warnings.forEach((w) => { const li = document.createElement("li"); li.textContent = w; list.appendChild(li); });
+  $("warnings").hidden = r.warnings.length === 0;
+  $("error").hidden = true; $("result").hidden = false;
+  $("result").scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+async function post(path, payload, onFieldError) {
+  const res = await fetch(`${API}${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+  const data = await res.json();
+  if (res.ok) return data;
+  if (res.status === 422) {
+    const other = (data.details || []).filter((d) => !onFieldError(d.field, d.message));
+    if (other.length) showError(other.map((d) => d.message).join(" "));
+  } else showError(data.detail || `The server returned an error (${res.status}).`);
+  return null;
+}
+function setErr(inputId, errId, msg) { $(errId).textContent = msg; if (inputId) $(inputId).setAttribute("aria-invalid", "true"); }
+
+/* ---------- 3-day form ---------- */
+const N_LEVELS = 8, N_FLOWS = 7;
+(function buildHistory() {
+  const h = $("history");
+  for (let i = 0; i < N_LEVELS; i++) {
+    const day = document.createElement("div"); day.className = "d"; day.id = `d3-${i}`; h.appendChild(day);
+    const lv = document.createElement("input"); lv.type = "number"; lv.step = "0.01"; lv.min = "0"; lv.max = "80";
+    lv.id = `lv-${i}`; lv.setAttribute("aria-label", `River level day ${i + 1}`); lv.oninput = drawSpark; h.appendChild(lv);
+    const fl = document.createElement("input"); fl.type = "number"; fl.step = "100"; fl.min = "0"; fl.max = "2000000";
+    fl.id = `fl-${i}`; fl.setAttribute("aria-label", `River flow day ${i + 1}`);
+    if (i === 0) { fl.disabled = true; fl.placeholder = "not needed"; }
+    h.appendChild(fl);
+  }
+})();
+function update3Labels() {
+  const d = $("f3-date").value;
+  for (let i = 0; i < N_LEVELS; i++) {
+    const iso = d ? addDays(d, -3 - (N_LEVELS - 1 - i)) : null;
+    $(`d3-${i}`).innerHTML = iso ? `${shortDate(iso)}${i === N_LEVELS - 1 ? " <b>(last)</b>" : ""}` : `day ${i + 1}`;
+  }
+}
+$("f3-date").addEventListener("input", update3Labels);
+
+function drawSpark() {
+  const vals = [...Array(N_LEVELS).keys()].map((i) => $(`lv-${i}`).value === "" ? null : Number($(`lv-${i}`).value));
+  const known = vals.filter((v) => v !== null);
+  const lo = Math.min(10, ...known) - 2, hi = Math.max(46, ...known) + 2, W = 600, H = 130, pad = 10;
+  const x = (i) => pad + i * (W - 2 * pad) / (N_LEVELS - 1), y = (v) => H - pad - (v - lo) / (hi - lo) * (H - 2 * pad);
+  let svg = `<line x1="0" x2="${W}" y1="${y(42)}" y2="${y(42)}" stroke="#d03b3b" stroke-dasharray="6 5" stroke-width="1.5"/>`;
+  svg += `<text x="${W - 4}" y="${y(42) - 5}" text-anchor="end" font-size="11" fill="#d03b3b">42 ft</text>`;
+  const pts = vals.map((v, i) => v === null ? null : [x(i), y(v)]).filter(Boolean);
+  if (pts.length > 1) svg += `<polyline fill="none" stroke="#2a78d6" stroke-width="2.5" points="${pts.map((p) => p.join(",")).join(" ")}"/>`;
+  pts.forEach(([px, py]) => { svg += `<circle cx="${px}" cy="${py}" r="4.5" fill="#2a78d6" stroke="#fff" stroke-width="2"/>`; });
+  $("spark").innerHTML = svg;
+}
+
+const EX3 = {
+  flood: { date: "2027-03-04", levels: [18.53, 19.48, 20.93, 24.48, 27.32, 28.66, 31.04, 36.81],
+           flows: [171000, 198000, 251000, 286000, 295000, 312000, 426000] },
+  normal: { date: "2027-07-18", levels: [11.44, 11.27, 11.11, 11.74, 11.77, 11.43, 11.22, 11.02],
+            flows: [28200, 20200, 37100, 33900, 28100, 19500, 14800] },
+};
+document.querySelectorAll("[data-ex3]").forEach((b) => b.addEventListener("click", () => {
+  const ex = EX3[b.dataset.ex3];
+  for (let i = 0; i < N_LEVELS; i++) {
+    $(`lv-${i}`).value = ex ? ex.levels[i] : "";
+    if (i > 0) $(`fl-${i}`).value = ex ? ex.flows[i - 1] : "";
+  }
+  if (ex && ex.date >= TODAY) { $("f3-date").value = ex.date; update3Labels(); }
+  clear3(); drawSpark(); $("result").hidden = true;
+}));
+
+function clear3() {
+  ["err-f3-date", "err-f3-levels"].forEach((e) => $(e).textContent = "");
+  document.querySelectorAll("#panel-3day input").forEach((i) => i.removeAttribute("aria-invalid"));
+}
+$("panel-3day").addEventListener("submit", async (e) => {
+  e.preventDefault(); clear3(); $("result").hidden = true; $("error").hidden = true;
+  let ok = true;
+  const d = $("f3-date").value;
+  if (!d) { setErr("f3-date", "err-f3-date", "Choose a date."); ok = false; }
+  else if (d < TODAY) { setErr("f3-date", "err-f3-date", "The date must be today or in the future."); ok = false; }
+  const levels = [], flows = [];
+  for (let i = 0; i < N_LEVELS; i++) {
+    const lv = $(`lv-${i}`);
+    if (lv.value === "" || !lv.checkValidity()) { lv.setAttribute("aria-invalid", "true"); ok = false; } else levels.push(Number(lv.value));
+    if (i > 0) { const fl = $(`fl-${i}`);
+      if (fl.value === "" || !fl.checkValidity()) { fl.setAttribute("aria-invalid", "true"); ok = false; } else flows.push(Number(fl.value)); }
+  }
+  if (!ok) { if (levels.length < N_LEVELS || flows.length < N_FLOWS)
+               $("err-f3-levels").textContent = "Fill every day: level 0–80 ft, flow 0–2,000,000 ft³/s."; return; }
+  $("submit-3day").disabled = true; $("submit-3day").textContent = "Checking…";
+  try {
+    const r = await post("/predict-3day", { forecast_date: d, levels_ft: levels, flows_cfs: flows }, (field, msg) => {
+      if (field === "forecast_date") { setErr("f3-date", "err-f3-date", msg); return true; }
+      if (field.startsWith("levels_ft") || field.startsWith("flows_cfs") || field === "body") { $("err-f3-levels").textContent = msg; return true; }
+      return false; });
+    if (r) showResult(r, "Flood risk 3 days ahead");
+  } catch { showError("Could not reach the prediction API. Is the server running?"); }
+  finally { $("submit-3day").disabled = false; $("submit-3day").textContent = "Check flood risk"; }
+});
+
+/* ---------- next-day form ---------- */
+const F1 = ["forecast_date", "level_2_days_before_ft", "level_1_day_before_ft"];
+function update1Labels() {
+  const d = $("forecast_date").value;
+  $("day1-label").textContent = d ? shortDate(addDays(d, -2)) : "day 1";
+  $("day2-label").textContent = d ? shortDate(addDays(d, -1)) : "day 2";
+  updateChange();
+}
+function updateChange() {
+  const a = $("level_2_days_before_ft").value, b = $("level_1_day_before_ft").value;
+  if (a === "" || b === "") { $("change-text").textContent = ""; return; }
+  const c = Number(b) - Number(a);
+  $("change-text").textContent = `Change between the two days: ${c >= 0 ? "+" : ""}${c.toFixed(2)} ft ${c > 0 ? "(rising)" : c < 0 ? "(falling)" : "(no change)"}`;
+}
+$("forecast_date").addEventListener("input", update1Labels);
+F1.slice(1).forEach((f) => $(f).addEventListener("input", updateChange));
+const EX1 = { normal: [15.3, 15.0], rising: [40.0, 41.5], flood: [44.6, 45.0] };
+document.querySelectorAll("[data-ex1]").forEach((b) => b.addEventListener("click", () => {
+  const [a, c] = EX1[b.dataset.ex1]; $("level_2_days_before_ft").value = a; $("level_1_day_before_ft").value = c; updateChange();
+}));
+$("panel-1day").addEventListener("submit", async (e) => {
+  e.preventDefault(); $("result").hidden = true; $("error").hidden = true;
+  F1.forEach((f) => { $(`err-${f}`).textContent = ""; $(f).removeAttribute("aria-invalid"); });
+  let ok = true; const d = $("forecast_date").value;
+  if (!d) { setErr("forecast_date", "err-forecast_date", "Choose a date."); ok = false; }
+  else if (d < TODAY) { setErr("forecast_date", "err-forecast_date", "The date must be today or in the future."); ok = false; }
+  for (const f of F1.slice(1)) {
+    if ($(f).value === "") { setErr(f, `err-${f}`, "This field is required."); ok = false; }
+    else if (!$(f).checkValidity()) { setErr(f, `err-${f}`, "Enter a number between 0 and 80."); ok = false; }
+  }
+  if (!ok) return;
+  $("submit-1day").disabled = true; $("submit-1day").textContent = "Checking…";
+  try {
+    const r = await post("/predict", { forecast_date: d, level_2_days_before_ft: Number($(F1[1]).value),
+                                       level_1_day_before_ft: Number($(F1[2]).value) },
+                         (field, msg) => { if (F1.includes(field)) { setErr(field, `err-${field}`, msg); return true; } return false; });
+    if (r) showResult(r, "Flood risk for the next day");
+  } catch { showError("Could not reach the prediction API. Is the server running?"); }
+  finally { $("submit-1day").disabled = false; $("submit-1day").textContent = "Check flood risk"; }
+});
+
+/* ---------- start ---------- */
+(async function init() {
+  try {
+    const h = await (await fetch(`${API}/health`)).json();
+    TODAY = h.today || TODAY;
+    $("api-status").textContent = h.status === "ok" ? "API connected" : "Model not available";
+    $("status-dot").className = `dot ${h.status === "ok" ? "ok" : "bad"}`;
+  } catch { $("api-status").textContent = "API not reachable"; $("status-dot").className = "dot bad"; }
+  $("f3-date").min = TODAY; $("f3-date").value = addDays(TODAY, 3);
+  $("forecast_date").min = TODAY; $("forecast_date").value = addDays(TODAY, 1);
+  update3Labels(); update1Labels(); drawSpark();
+})();
+</script>
+</body>
+</html>

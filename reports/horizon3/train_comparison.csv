@@ -1,0 +1,15 @@
+model,accuracy,recall,precision,f1,TP,FN,FP,TN
+Persistence rule,0.9878,0.6341,0.6446,0.6393,78,45,43,7062
+Trend rule (level + 3 x change),0.9726,0.9106,0.3746,0.5308,112,11,187,6918
+Logistic Regression | 4 features,0.9852,0.9106,0.5385,0.6767,112,11,96,7009
+Decision Tree | 4 features,0.9909,0.813,0.6993,0.7519,100,23,43,7062
+Random Forest | 4 features,0.9299,1.0,0.1952,0.3267,123,0,507,6598
+Gradient Boosting | 4 features,0.951,1.0,0.2579,0.41,123,0,354,6751
+Logistic Regression | 5 features,0.9838,0.9106,0.5138,0.6569,112,11,106,6999
+Decision Tree | 5 features,0.9909,0.813,0.6993,0.7519,100,23,43,7062
+Random Forest | 5 features,0.9564,1.0,0.2808,0.4385,123,0,315,6790
+Gradient Boosting | 5 features,0.9394,1.0,0.2193,0.3596,123,0,438,6667
+Logistic Regression | 16 features,0.9875,0.9187,0.5855,0.7152,113,10,80,7025
+Decision Tree | 16 features,0.9887,0.8862,0.6158,0.7267,109,14,68,7037
+Random Forest | 16 features,0.9603,1.0,0.3,0.4615,123,0,287,6818
+Gradient Boosting | 16 features,0.9943,0.9431,0.7733,0.8498,116,7,34,7071

@@ -1,0 +1,5 @@
+model,accuracy,precision,recall,f1,f2,TP,FP,FN,TN
+Majority class,0.9834,0.0,0.0,0.0,0.0,0,0,121,7147
+Persistence rule,0.9953,0.8595,0.8595,0.8595,0.8595,104,17,17,7130
+Linear trend rule,0.9971,0.8571,0.9917,0.9195,0.9615,120,20,1,7127
+Logistic Regression,0.9897,0.6173,1.0,0.7634,0.8897,121,75,0,7072

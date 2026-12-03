@@ -1,0 +1,5 @@
+model,accuracy,precision,recall,f1,f2,TP,FP,FN,TN,train_f1,new_floods_caught,new_floods_total
+Majority class,0.9878,0.0,0.0,0.0,0.0,0,0,22,1784,0.0,0,3
+Persistence rule,0.9967,0.8636,0.8636,0.8636,0.8636,19,3,3,1781,0.8595,0,3
+Linear trend rule,0.9983,0.88,1.0,0.9362,0.9735,22,3,0,1781,0.9195,3,3
+Logistic Regression,0.99,0.55,1.0,0.7097,0.8594,22,18,0,1766,0.7634,3,3

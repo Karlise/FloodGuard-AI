@@ -1,0 +1,65 @@
+{
+  "raw_measurement_rows": 18741,
+  "exact_duplicate_measurements_removed": 0,
+  "invalid_values_set_missing": 0,
+  "calendar_days_inserted": 0,
+  "calendar_rows": 9497,
+  "raw_observations_by_variable": {
+    "discharge_cfs": 9497,
+    "stage_ft": 9244
+  },
+  "qualifier_counts": {
+    "discharge_cfs": {
+      "A": 8800,
+      "A;e": 674,
+      "P;e": 5,
+      "P": 18
+    },
+    "stage_ft": {
+      "A": 9223,
+      "A;e": 1,
+      "P": 20
+    }
+  },
+  "missing_values": {
+    "stage_ft": 253,
+    "discharge_cfs": 0
+  },
+  "missing_percent": {
+    "stage_ft": 2.6639991576287247,
+    "discharge_cfs": 0.0
+  },
+  "observed_ranges": {
+    "stage_ft": {
+      "min": 10.02,
+      "max": 50.97
+    },
+    "discharge_cfs": {
+      "min": 1570.0,
+      "max": 784000.0
+    }
+  },
+  "outlier_policy": "Retain all finite stage values and nonnegative discharge except source no-data sentinel; extremes can be floods.",
+  "qualifier_policy": "Retain A (approved), P (provisional), and estimated values; preserve qualifiers for auditing.",
+  "missing_policy": "No interpolation. Keep calendar gaps. Require current/prior-day stage and observed next-day target; other feature gaps use train-only median imputation.",
+  "model_rows": 9075,
+  "excluded_missing_core_or_target": 422,
+  "features": [
+    "stage_ft",
+    "discharge_cfs",
+    "stage_lag_1d",
+    "stage_lag_2d",
+    "stage_lag_3d",
+    "stage_lag_7d",
+    "discharge_lag_1d",
+    "stage_change_1d",
+    "stage_change_3d",
+    "stage_mean_3d",
+    "stage_mean_7d",
+    "stage_max_7d",
+    "discharge_mean_3d",
+    "discharge_mean_7d",
+    "day_of_year_sin",
+    "day_of_year_cos"
+  ]
+}

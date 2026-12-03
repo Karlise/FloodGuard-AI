@@ -1,0 +1,283 @@
+{
+  "rule": "every pair of kept features has |Pearson r| < 0.5 on train",
+  "recommended_version": "v2_level_trend",
+  "versions": {
+    "v1_strict": {
+      "idea": "strict rule only; priority by correlation with target",
+      "rule": "|r| < 0.5",
+      "max_abs_corr": 0.5,
+      "inclusive": false,
+      "kept_features": [
+        "discharge_cfs",
+        "stage_change_3d",
+        "day_of_year_cos",
+        "history_incomplete"
+      ],
+      "dropped_features": {
+        "discharge_mean_3d": {
+          "too_similar_to": "discharge_cfs",
+          "abs_r": 0.981
+        },
+        "discharge_lag_1d": {
+          "too_similar_to": "discharge_cfs",
+          "abs_r": 0.977
+        },
+        "stage_ft": {
+          "too_similar_to": "discharge_cfs",
+          "abs_r": 0.99
+        },
+        "stage_mean_3d": {
+          "too_similar_to": "discharge_cfs",
+          "abs_r": 0.967
+        },
+        "stage_lag_1d": {
+          "too_similar_to": "discharge_cfs",
+          "abs_r": 0.963
+        },
+        "discharge_mean_7d": {
+          "too_similar_to": "discharge_cfs",
+          "abs_r": 0.903
+        },
+        "stage_lag_2d": {
+          "too_similar_to": "discharge_cfs",
+          "abs_r": 0.913
+        },
+        "stage_mean_7d": {
+          "too_similar_to": "discharge_cfs",
+          "abs_r": 0.888
+        },
+        "stage_lag_3d": {
+          "too_similar_to": "discharge_cfs",
+          "abs_r": 0.852
+        },
+        "stage_max_7d": {
+          "too_similar_to": "discharge_cfs",
+          "abs_r": 0.89
+        },
+        "stage_lag_7d": {
+          "too_similar_to": "discharge_cfs",
+          "abs_r": 0.623
+        },
+        "day_of_year_sin": {
+          "too_similar_to": "discharge_cfs",
+          "abs_r": 0.515
+        },
+        "stage_change_1d": {
+          "too_similar_to": "stage_change_3d",
+          "abs_r": 0.798
+        }
+      },
+      "team_exceptions_to_rule": {},
+      "max_abs_pair_corr_kept": 0.271,
+      "files": [
+        "data/features/v1_strict/train.csv",
+        "data/features/v1_strict/test.csv"
+      ],
+      "cv_on_train": {
+        "logistic_regression": {
+          "recall": 0.926,
+          "precision": 0.403,
+          "f1": 0.56
+        },
+        "random_forest": {
+          "recall": 0.657,
+          "precision": 0.736,
+          "f1": 0.652
+        }
+      }
+    },
+    "v2_level_trend": {
+      "idea": "same |r|<0.5 rule; river level + 1-day trend first; no history flag; day_of_year_sin added on team request so the season has both sin and cos",
+      "rule": "|r| < 0.5",
+      "max_abs_corr": 0.5,
+      "inclusive": false,
+      "kept_features": [
+        "stage_ft",
+        "stage_change_1d",
+        "day_of_year_cos",
+        "day_of_year_sin"
+      ],
+      "dropped_features": {
+        "discharge_cfs": {
+          "too_similar_to": "stage_ft",
+          "abs_r": 0.99
+        },
+        "discharge_mean_3d": {
+          "too_similar_to": "stage_ft",
+          "abs_r": 0.98
+        },
+        "discharge_lag_1d": {
+          "too_similar_to": "stage_ft",
+          "abs_r": 0.977
+        },
+        "stage_mean_3d": {
+          "too_similar_to": "stage_ft",
+          "abs_r": 0.982
+        },
+        "stage_lag_1d": {
+          "too_similar_to": "stage_ft",
+          "abs_r": 0.98
+        },
+        "discharge_mean_7d": {
+          "too_similar_to": "stage_ft",
+          "abs_r": 0.909
+        },
+        "stage_lag_2d": {
+          "too_similar_to": "stage_ft",
+          "abs_r": 0.932
+        },
+        "stage_mean_7d": {
+          "too_similar_to": "stage_ft",
+          "abs_r": 0.905
+        },
+        "stage_lag_3d": {
+          "too_similar_to": "stage_ft",
+          "abs_r": 0.871
+        },
+        "stage_max_7d": {
+          "too_similar_to": "stage_ft",
+          "abs_r": 0.902
+        },
+        "stage_lag_7d": {
+          "too_similar_to": "stage_ft",
+          "abs_r": 0.633
+        },
+        "stage_change_3d": {
+          "too_similar_to": "stage_change_1d",
+          "abs_r": 0.798
+        },
+        "history_incomplete": {
+          "too_similar_to": null,
+          "abs_r": null,
+          "reason": "excluded by design"
+        }
+      },
+      "team_exceptions_to_rule": {
+        "day_of_year_sin": {
+          "stage_ft": 0.504
+        }
+      },
+      "max_abs_pair_corr_kept": 0.504,
+      "files": [
+        "data/features/v2_level_trend/train.csv",
+        "data/features/v2_level_trend/test.csv"
+      ],
+      "cv_on_train": {
+        "logistic_regression": {
+          "recall": 1.0,
+          "precision": 0.561,
+          "f1": 0.705
+        },
+        "random_forest": {
+          "recall": 0.815,
+          "precision": 0.741,
+          "f1": 0.737
+        }
+      }
+    },
+    "v3_relaxed_079": {
+      "idea": "relaxed rule |r| <= 0.79 so Logistic Regression gets more features; same priority as v2 (level + 1-day trend first), no history flag",
+      "rule": "|r| <= 0.79",
+      "max_abs_corr": 0.79,
+      "inclusive": true,
+      "kept_features": [
+        "stage_ft",
+        "stage_change_1d",
+        "stage_lag_7d",
+        "day_of_year_sin",
+        "day_of_year_cos"
+      ],
+      "dropped_features": {
+        "discharge_cfs": {
+          "too_similar_to": "stage_ft",
+          "abs_r": 0.99
+        },
+        "discharge_mean_3d": {
+          "too_similar_to": "stage_ft",
+          "abs_r": 0.98
+        },
+        "discharge_lag_1d": {
+          "too_similar_to": "stage_ft",
+          "abs_r": 0.977
+        },
+        "stage_mean_3d": {
+          "too_similar_to": "stage_ft",
+          "abs_r": 0.982
+        },
+        "stage_lag_1d": {
+          "too_similar_to": "stage_ft",
+          "abs_r": 0.98
+        },
+        "discharge_mean_7d": {
+          "too_similar_to": "stage_ft",
+          "abs_r": 0.909
+        },
+        "stage_lag_2d": {
+          "too_similar_to": "stage_ft",
+          "abs_r": 0.932
+        },
+        "stage_mean_7d": {
+          "too_similar_to": "stage_ft",
+          "abs_r": 0.905
+        },
+        "stage_lag_3d": {
+          "too_similar_to": "stage_ft",
+          "abs_r": 0.871
+        },
+        "stage_max_7d": {
+          "too_similar_to": "stage_ft",
+          "abs_r": 0.902
+        },
+        "stage_change_3d": {
+          "too_similar_to": "stage_change_1d",
+          "abs_r": 0.798
+        },
+        "history_incomplete": {
+          "too_similar_to": null,
+          "abs_r": null,
+          "reason": "excluded by design"
+        }
+      },
+      "team_exceptions_to_rule": {},
+      "max_abs_pair_corr_kept": 0.633,
+      "files": [
+        "data/features/v3_relaxed_079/train.csv",
+        "data/features/v3_relaxed_079/test.csv"
+      ],
+      "cv_on_train": {
+        "logistic_regression": {
+          "recall": 0.984,
+          "precision": 0.568,
+          "f1": 0.71
+        },
+        "random_forest": {
+          "recall": 0.815,
+          "precision": 0.74,
+          "f1": 0.737
+        }
+      }
+    }
+  },
+  "reference_all_17_features": {
+    "files": [
+      "data/clean/train_clean.csv",
+      "data/clean/test_clean.csv"
+    ],
+    "cv_on_train": {
+      "logistic_regression": {
+        "recall": 0.97,
+        "precision": 0.657,
+        "f1": 0.779
+      },
+      "random_forest": {
+        "recall": 0.847,
+        "precision": 0.835,
+        "f1": 0.82
+      }
+    }
+  },
+  "rows": {
+    "train": 7268,
+    "test": 1806
+  }
+}

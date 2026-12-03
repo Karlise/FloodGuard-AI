@@ -1,0 +1,14 @@
+{
+  "source": "U.S. Geological Survey, National Water Information System",
+  "station": "03303280",
+  "url": "https://waterservices.usgs.gov/nwis/dv/?format=json&sites=03303280&startDT=2000-01-01&endDT=2025-12-31&parameterCd=00060,00065&statCd=00001,00003&siteStatus=all",
+  "retrieved_at_utc": "2026-11-30T17:24:37.949099+00:00",
+  "sha256": "0faa24ccd628ee1c88380e7ea1a188ad00a5be69be26555bda6047ed9fcca006",
+  "license": "USGS-produced data: U.S. public domain; credit USGS",
+  "license_url": "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits",
+  "flood_stage_ft": 42.0,
+  "threshold_source": "https://api.water.noaa.gov/nwps/v1/gauges/cnni3",
+  "historical_threshold_reference": "https://www.weather.gov/media/pub/pdf/sdata/051996.pdf",
+  "noaa_metadata_url": "https://api.water.noaa.gov/nwps/v1/gauges/cnni3",
+  "noaa_metadata_sha256": "6b16ca93cba9060243696f53ce371825a64708fd5f454055d50a29c4a61f2016"
+}

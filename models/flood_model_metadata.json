@@ -1,0 +1,36 @@
+{
+  "model_name": "Logistic Regression (tuned)",
+  "model_version": "1.0.0",
+  "features": [
+    "stage_ft",
+    "stage_change_1d",
+    "day_of_year_cos",
+    "day_of_year_sin"
+  ],
+  "decision_threshold": 0.85,
+  "flood_stage_ft": 42.0,
+  "station": "USGS 03303280, Ohio River at Cannelton Dam, Indiana",
+  "trained_on": "2000-01-02 to 2020-12-30",
+  "settings": {
+    "C": 10
+  },
+  "training_ranges": {
+    "stage_ft": [
+      10.02,
+      50.56
+    ],
+    "stage_change_1d": [
+      -9.97,
+      10.24
+    ]
+  },
+  "test_2021_2025": {
+    "recall": 1.0,
+    "precision": 0.846,
+    "f1": 0.917,
+    "TP": 22,
+    "FN": 0,
+    "FP": 4,
+    "TN": 1780
+  }
+}
