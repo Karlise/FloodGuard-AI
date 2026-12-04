@@ -3,9 +3,9 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "flood-prediction"
-version = "0.1.0"
-description = "Reproducible next-day flood-stage classification using observed USGS river data"
+name = "floodguard-ai"
+version = "1.0.0"
+description = "FloodGuard-AI: 3-day flood warning for the Ohio River at Cannelton from observed USGS river data"
 requires-python = ">=3.11"
 dynamic = ["dependencies"]
 

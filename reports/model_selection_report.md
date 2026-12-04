@@ -1,57 +1,51 @@
-# Model selection report (Week 1 / Class 4)
+# FloodGuard-AI: final model comparison (Class 4)
 
-    Same dataset and features as the baseline: stage_ft, stage_change_1d, day_of_year_cos, day_of_year_sin.
-    Train 2000–2020 (7,268 days, 121 flood days) · Test 2021–2025 (1,806 days, 22 flood days).
+Train 7,228 days (123 flood) · Test 1,800 days (22 flood) · 5 features for the ML models; the linear trend rule uses level and 1-day change.
+Main metric **F2** (recall counts twice as much as precision).
 
-    **Selection rule (fixed before testing):** highest train-CV F1 among models with train-CV recall ≥ 0.95;
-    within 0.01 F1 the simpler model wins. Settings tuned with GridSearchCV + TimeSeriesSplit (4 folds) on train;
-    each model's threshold chosen from out-of-fold train predictions.
+**Decision:** Logistic Regression. no challenger beat the baseline's train-CV F2 (0.812) by more than 0.01, so the baseline is kept.
 
-    ## Chosen model: **Linear trend rule**
+## Train cross-validation (used to decide)
+```
+                     accuracy  precision  recall     f1     f2     TP    FN     FP      TN
+Logistic Regression     0.988      0.619   0.881  0.727  0.812   96.0  13.0   59.0  5612.0
+Random Forest           0.959      0.304   0.908  0.455  0.650   99.0  10.0  227.0  5444.0
+Gradient Boosting       0.980      0.480   0.780  0.594  0.693   85.0  24.0   92.0  5579.0
+Linear trend rule       0.972      0.398   0.917  0.556  0.728  100.0   9.0  151.0  5520.0
+```
 
-    ## 1. Train cross-validation (used for the choice)
-    | Model | threshold | accuracy | recall | precision | f1 | FN | FP |
-|---|---|---|---|---|---|---|---|
-| Persistence rule | – | 0.995 | 0.869 | 0.869 | 0.869 | 14 | 14 |
-| **Linear trend rule** | – | 0.997 | 0.991 | 0.869 | 0.926 | 1 | 16 |
-| Baseline LR (Class 3) | 0.5 | 0.986 | 1.000 | 0.572 | 0.728 | 0 | 80 |
-| Logistic Regression | 0.85 | 0.996 | 0.953 | 0.857 | 0.903 | 5 | 17 |
-| Decision Tree | 0.95 | 0.993 | 0.935 | 0.735 | 0.823 | 7 | 36 |
-| KNN | 0.05 | 0.982 | 0.981 | 0.507 | 0.669 | 2 | 102 |
-| Random Forest | 0.15 | 0.990 | 0.991 | 0.658 | 0.791 | 1 | 55 |
-| Gradient Boosting | 0.65 | 0.996 | 0.879 | 0.895 | 0.887 | 13 | 11 |
+## Train set (fit check)
+```
+                     accuracy  precision  recall     f1     f2     TP    FN     FP      TN
+Logistic Regression     0.988      0.588   0.894  0.710  0.810  110.0  13.0   77.0  7028.0
+Random Forest           0.968      0.350   1.000  0.519  0.730  123.0   0.0  228.0  6877.0
+Gradient Boosting       0.975      0.401   1.000  0.572  0.770  123.0   0.0  184.0  6921.0
+Linear trend rule       0.973      0.375   0.911  0.531  0.708  112.0  11.0  187.0  6918.0
+```
 
-    ## 2. Test 2021–2025 (evaluated once, after the choice)
-    | Model | accuracy | recall | precision | f1 | TP | FN | FP | TN | new_floods_caught |
-|---|---|---|---|---|---|---|---|---|---|
-| Persistence rule | 0.997 | 0.864 | 0.864 | 0.864 | 19 | 3 | 3 | 1781 | 0 |
-| **Linear trend rule** | 0.998 | 1.000 | 0.880 | 0.936 | 22 | 0 | 3 | 1781 | 3 |
-| Baseline LR (Class 3) | 0.990 | 1.000 | 0.550 | 0.710 | 22 | 0 | 18 | 1766 | 3 |
-| Logistic Regression | 0.998 | 1.000 | 0.846 | 0.917 | 22 | 0 | 4 | 1780 | 3 |
-| Decision Tree | 0.996 | 0.864 | 0.792 | 0.826 | 19 | 3 | 5 | 1779 | 0 |
-| KNN | 0.987 | 1.000 | 0.478 | 0.647 | 22 | 0 | 24 | 1760 | 3 |
-| Random Forest | 0.996 | 1.000 | 0.733 | 0.846 | 22 | 0 | 8 | 1776 | 3 |
-| Gradient Boosting | 0.998 | 0.955 | 0.875 | 0.913 | 21 | 1 | 3 | 1781 | 2 |
+## Test 2021–2025 (used once)
+```
+                     accuracy  precision  recall     f1     f2    TP   FN    FP      TN
+Logistic Regression     0.986      0.452   0.864  0.594  0.731  19.0  3.0  23.0  1755.0
+Random Forest           0.952      0.186   0.864  0.306  0.500  19.0  3.0  83.0  1695.0
+Gradient Boosting       0.963      0.229   0.864  0.362  0.556  19.0  3.0  64.0  1714.0
+Linear trend rule       0.969      0.268   0.864  0.409  0.597  19.0  3.0  52.0  1726.0
+```
 
-    ## 3. Train set (fit check)
-    | Model | recall | precision | f1 | TP | FN | FP | TN |
-|---|---|---|---|---|---|---|---|
-| Persistence rule | 0.860 | 0.860 | 0.860 | 104 | 17 | 17 | 7130 |
-| **Linear trend rule** | 0.992 | 0.857 | 0.920 | 120 | 1 | 20 | 7127 |
-| Baseline LR (Class 3) | 1.000 | 0.617 | 0.763 | 121 | 0 | 75 | 7072 |
-| Logistic Regression | 1.000 | 0.864 | 0.927 | 121 | 0 | 19 | 7128 |
-| Decision Tree | 0.917 | 0.860 | 0.888 | 111 | 10 | 18 | 7129 |
-| KNN | 1.000 | 1.000 | 1.000 | 121 | 0 | 0 | 7147 |
-| Random Forest | 1.000 | 0.691 | 0.818 | 121 | 0 | 54 | 7093 |
-| Gradient Boosting | 1.000 | 1.000 | 1.000 | 121 | 0 | 0 | 7147 |
+## Lead time on the real floods of 2021–2025 (chosen model)
+```
+flood_start  flood_end  flood_days  peak_ft  flood_days_warned first_warning_issued  days_of_notice_before_start
+ 2021-03-03 2021-03-09           7     46.0                  6           2021-03-01                            2
+ 2025-02-18 2025-02-23           6     46.1                  5           2025-02-16                            2
+ 2025-04-06 2025-04-14           9     51.0                  8           2025-04-04                            2
+```
 
-    ## 4. Tuned settings
-    - **Logistic Regression**: {'model__C': 10}, threshold 0.85
-- **Decision Tree**: {'max_depth': 4, 'min_samples_leaf': 20}, threshold 0.95
-- **KNN**: {'model__n_neighbors': 15, 'model__weights': 'distance'}, threshold 0.05
-- **Random Forest**: {'max_depth': 8, 'min_samples_leaf': 5}, threshold 0.15
-- **Gradient Boosting**: {'learning_rate': 0.1, 'max_depth': 5, 'max_iter': 300}, threshold 0.65
+## Settings
+- **Logistic Regression**: {'C': 0.1}, threshold 0.92
+- **Random Forest**: {'max_depth': None, 'min_samples_leaf': 5}, threshold 0.08
+- **Gradient Boosting**: {'learning_rate': 0.1, 'max_depth': 2, 'max_iter': 100}, threshold 0.4
+- **Linear trend rule**: {'rule': 'stage_ft + 3 x stage_change_1d >= 42 ft'}, threshold None
 
-    ![metrics](figures/model_selection_metrics.png)
-    ![chosen model](figures/model_selection_confusion_matrix_chosen.png)
-    
+![metrics](figures/model_selection_metrics.png)
+
+![confusion matrices](figures/model_selection_confusion_matrices.png)

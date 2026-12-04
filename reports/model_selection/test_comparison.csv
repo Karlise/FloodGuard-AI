@@ -1,9 +1,0 @@
-model,accuracy,recall,precision,f1,TP,FN,FP,TN,new_floods_caught
-Persistence rule,0.9967,0.8636,0.8636,0.8636,19,3,3,1781,0
-Linear trend rule,0.9983,1.0,0.88,0.9362,22,0,3,1781,3
-Baseline LR (Class 3),0.99,1.0,0.55,0.7097,22,0,18,1766,3
-Logistic Regression,0.9978,1.0,0.8462,0.9167,22,0,4,1780,3
-Decision Tree,0.9956,0.8636,0.7917,0.8261,19,3,5,1779,0
-KNN,0.9867,1.0,0.4783,0.6471,22,0,24,1760,3
-Random Forest,0.9956,1.0,0.7333,0.8462,22,0,8,1776,3
-Gradient Boosting,0.9978,0.9545,0.875,0.913,21,1,3,1781,2

@@ -1,4 +1,4 @@
-"""Checks that the cleaned train/test files are safe and ready for the baseline model."""
+"""Checks that the cleaned train/test files are safe and ready for modelling."""
 import json
 
 import numpy as np
@@ -58,7 +58,7 @@ def test_filled_history_uses_only_the_same_rows_past():
     assert out.loc[0, MISSING_FLAG] == 1
 
 
-def test_baseline_pipeline_can_train_on_clean_data():
+def test_a_model_pipeline_can_train_on_clean_data():
     from sklearn.linear_model import LogisticRegression
     from sklearn.pipeline import make_pipeline
     from sklearn.preprocessing import StandardScaler

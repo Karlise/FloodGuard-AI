@@ -7,24 +7,24 @@
     "data/clean/train_clean.csv",
     "data/clean/test_clean.csv"
   ],
-  "target": "flood_stage_next_day",
+  "target": "flood_in_3_days",
   "model_features": [
     "stage_ft",
-    "discharge_cfs",
+    "stage_change_1d",
+    "stage_change_3d",
+    "day_of_year_sin",
+    "day_of_year_cos",
     "stage_lag_1d",
     "stage_lag_2d",
     "stage_lag_3d",
     "stage_lag_7d",
-    "discharge_lag_1d",
-    "stage_change_1d",
-    "stage_change_3d",
     "stage_mean_3d",
     "stage_mean_7d",
     "stage_max_7d",
+    "discharge_cfs",
+    "discharge_lag_1d",
     "discharge_mean_3d",
     "discharge_mean_7d",
-    "day_of_year_sin",
-    "day_of_year_cos",
     "history_incomplete"
   ],
   "info_columns_not_features": [
@@ -33,45 +33,45 @@
     "quality_flag"
   ],
   "removed_leaky_columns": [
-    "stage_next_day_ft",
+    "stage_in_3_days_ft",
     "target_date"
   ],
   "train_medians_used_for_filling": {
-    "stage_ft": 15.7,
-    "discharge_cfs": 113000.0,
-    "stage_lag_1d": 15.705,
-    "stage_lag_2d": 15.7,
-    "stage_lag_3d": 15.695,
-    "stage_lag_7d": 15.68,
-    "discharge_lag_1d": 113000.0,
-    "stage_change_1d": -0.0399999999999991,
+    "stage_ft": 15.705,
+    "stage_change_1d": -0.0300000000000011,
     "stage_change_3d": -0.0899999999999998,
-    "stage_mean_3d": 15.771666666666665,
-    "stage_mean_7d": 16.044285714285714,
-    "stage_max_7d": 18.76,
-    "discharge_mean_3d": 113000.0,
-    "discharge_mean_7d": 115814.28571428572,
     "day_of_year_sin": 0.0,
-    "day_of_year_cos": 0.0010751512827982
+    "day_of_year_cos": 0.0010751512827982,
+    "stage_lag_1d": 15.69,
+    "stage_lag_2d": 15.695,
+    "stage_lag_3d": 15.7,
+    "stage_lag_7d": 15.68,
+    "stage_mean_3d": 15.760000000000002,
+    "stage_mean_7d": 16.037142857142854,
+    "stage_max_7d": 18.72,
+    "discharge_cfs": 113000.0,
+    "discharge_lag_1d": 113000.0,
+    "discharge_mean_3d": 112666.66666666669,
+    "discharge_mean_7d": 115628.57142857143
   },
   "audit_before_cleaning": {
     "train": {
-      "rows": 7268,
+      "rows": 7228,
       "columns": 21,
       "duplicate_rows": 0,
       "duplicate_dates": 0,
       "missing_values_per_feature": {
+        "stage_change_3d": 91,
         "stage_lag_2d": 68,
-        "stage_lag_3d": 96,
-        "stage_lag_7d": 129,
-        "stage_change_3d": 96,
+        "stage_lag_3d": 91,
+        "stage_lag_7d": 125,
         "stage_mean_3d": 68,
-        "stage_mean_7d": 301,
-        "stage_max_7d": 301,
+        "stage_mean_7d": 292,
+        "stage_max_7d": 292,
         "discharge_mean_3d": 1,
         "discharge_mean_7d": 5
       },
-      "rows_with_any_missing_feature": 351,
+      "rows_with_any_missing_feature": 340,
       "missing_current_stage_or_target": 0,
       "out_of_range_values": {
         "stage_ft": 0,
@@ -80,23 +80,23 @@
         "day_of_year_cos": 0
       },
       "stage_iqr_upper_fence_ft": 38.56,
-      "stage_iqr_flagged_days_kept": 236,
+      "stage_iqr_flagged_days_kept": 235,
       "target_counts": {
-        "0": 7147,
-        "1": 121
+        "0": 7105,
+        "1": 123
       },
-      "flood_rate": 0.0166
+      "flood_rate": 0.017
     },
     "test": {
-      "rows": 1806,
+      "rows": 1800,
       "columns": 21,
       "duplicate_rows": 0,
       "duplicate_dates": 0,
       "missing_values_per_feature": {
+        "stage_change_3d": 8,
         "stage_lag_2d": 5,
         "stage_lag_3d": 8,
         "stage_lag_7d": 9,
-        "stage_change_3d": 8,
         "stage_mean_3d": 5,
         "stage_mean_7d": 25,
         "stage_max_7d": 25
@@ -109,10 +109,10 @@
         "day_of_year_sin": 0,
         "day_of_year_cos": 0
       },
-      "stage_iqr_upper_fence_ft": 31.36,
+      "stage_iqr_upper_fence_ft": 31.38,
       "stage_iqr_flagged_days_kept": 128,
       "target_counts": {
-        "0": 1784,
+        "0": 1778,
         "1": 22
       },
       "flood_rate": 0.0122
@@ -120,32 +120,32 @@
   },
   "after_cleaning": {
     "train": {
-      "rows": 7268,
+      "rows": 7228,
       "missing_values": 0,
-      "rows_filled": 351,
+      "rows_filled": 340,
       "quality_flag_counts": {
-        "approved": 6967,
-        "estimated": 301
+        "approved": 6929,
+        "estimated": 299
       }
     },
     "test": {
-      "rows": 1806,
+      "rows": 1800,
       "missing_values": 0,
       "rows_filled": 30,
       "quality_flag_counts": {
-        "approved": 1439,
-        "estimated": 349,
-        "provisional": 18
+        "approved": 1436,
+        "estimated": 348,
+        "provisional": 16
       }
     }
   },
   "decisions": [
     "Rows: none removed. 0 duplicates; every row has today's stage and a known label.",
-    "Removed stage_next_day_ft and target_date: they describe tomorrow (target leakage).",
+    "Removed stage_in_3_days_ft and target_date: they describe day t+3, the future (target leakage).",
     "Missing past values (mostly the 2006-2009 gauge outage) filled from the river's most recent known level in the same row (e.g. lag_2d <- lag_1d), then TRAIN median as a safety net; history_incomplete=1 marks those rows so the model knows they were patched.",
     "Extreme river levels and 7-10 ft daily jumps kept: they match equally large jumps in discharge, so they are real flood/dam behaviour, not sensor errors.",
     "USGS estimated/provisional readings kept and labelled in quality_flag for error analysis.",
-    "No scaling here: StandardScaler is fitted inside the baseline Pipeline on train only.",
+    "No scaling here: StandardScaler is fitted inside each model Pipeline on train only.",
     "Test part is cleaned with train statistics only and must not be used for tuning."
   ]
 }

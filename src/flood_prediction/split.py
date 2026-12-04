@@ -3,11 +3,11 @@
 Course rule (Week 1, Class 2): this is a forecasting task, so we never shuffle.
 We train on the past and test on the future.
 
-    train : issue dates 2000-01-02 .. 2020-12-30  (target date before 2021-01-01)
-    test  : issue dates 2021-01-01 .. 2025-12-30  (kept untouched until final evaluation)
+    train : issue dates 2000 .. 2020-12-28  (label day t+3 before 2021-01-01)
+    test  : issue dates 2021-01-01 .. 2025-12-28  (kept untouched until final evaluation)
 
-The row issued on 2020-12-31 is dropped ("purged") because its label is the
-river level on 2021-01-01, which belongs to the test period.
+The rows issued on 2020-12-29, 30 and 31 are dropped ("purged") because their labels are
+river levels in January 2021, which belong to the test period.
 
 Run:  PYTHONPATH=src .venv/bin/python -m flood_prediction.split
 Outputs: data/split/{train.csv,test.csv,split_summary.json}

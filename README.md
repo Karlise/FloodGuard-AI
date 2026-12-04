@@ -1,11 +1,24 @@
-# Next-Day Flood Prediction: Ohio River at Cannelton
+# FloodGuard-AI: 3-day flood warning for the Ohio River at Cannelton
 
-Week 1 project for *Advanced Applied AI* (Classes 1–5). The model predicts whether the river at
-USGS gauge **03303280** (Ohio River at Cannelton Dam, Indiana) will be at or above the **42 ft flood stage tomorrow**.
-A small web app serves the model.
+Week 1 project for *Advanced Applied AI* (Classes 1–5). FloodGuard-AI predicts whether the river at USGS gauge
+**03303280** (Ohio River at Cannelton Dam, Indiana) will be at or above the **42 ft flood stage 3 days from now**,
+using the last 8 days of river level. A web app serves the model.
 
 **Start here:** [`notebooks/flood_prediction.ipynb`](notebooks/flood_prediction.ipynb) runs the whole project in order,
 with explanations, tables and charts.
+
+## The one decision: 3 days ahead
+An earlier version also had a next-day model. It was dropped:
+* **Time to act.** One day of notice is too short; FloodGuard-AI warned 2 days before each of the 3 test-year floods began.
+* **The AI adds value at 3 days.** For the next day, a simple rule (level + today's rise ≥ 42 ft) was already about 0.99
+  accurate. At 3 days the rule breaks down (52 false alarms) and the model is clearly better (23 false alarms).
+
+The old work is kept in `../Flood predection_archive/v1_next_day_and_3day_2026-12-03/`.
+
+## Main metric: F2
+Floods are rare (about 1.5% of days), so accuracy is misleading: always saying "no flood" is 98.8% accurate and catches
+nothing. We report accuracy, precision, recall, F1 and **F2**, and decide with **F2**, which counts recall (floods caught)
+twice as much as precision (warnings that were right), because a missed flood is worse than a false alarm.
 
 ## Project structure
 ```
@@ -13,44 +26,36 @@ Flood predection/
 ├── notebooks/
 │   └── flood_prediction.ipynb     the whole project, step by step (Class 1 → 5)
 ├── src/flood_prediction/          pipeline code, one file per step
-│   ├── config.py                  settings and folder paths
-│   ├── data.py                    1. raw USGS data → daily table + 16 features
+│   ├── config.py                  settings, the 16 engineered features, folder paths
+│   ├── data.py                    1. raw USGS data → daily table + 16 features + 3-day label
 │   ├── split.py                   2. chronological train (2000–2020) / test (2021–2025)
 │   ├── cleaning.py                3. missing values, leakage columns, quality flags
-│   ├── feature_selection.py       4. keep features with |r| < 0.5
-│   ├── baseline.py                5. four baseline models (Class 3)
-│   ├── model_selection.py         6. tune + compare models, save the API model (Class 4)
-│   ├── logistic_v3.py             7. experiment: Logistic Regression on 5 features (|r| ≤ 0.79)
-│   ├── horizon3.py                8. 3-day dataset + exploration of many models
-│   ├── compare_3day.py            9. FINAL 3-day model: baseline vs 3 challengers (incl. linear trend rule)
-│   ├── plots.py                   shared chart: accuracy, precision, recall, F1 per model
-│   └── pipeline.py                runs steps 1–9 in order
+│   ├── features.py                4. exploration charts + keep features with |r| ≤ 0.7
+│   ├── baseline.py                5. four baselines (Class 3)
+│   ├── model_selection.py         6. FINAL model: baseline vs 3 challengers, lead time (Class 4)
+│   ├── evaluation.py              shared: metrics incl. F2, threshold choice, rules, lead time
+│   ├── plots.py                   shared chart: accuracy, precision, recall, F1, F2 per model
+│   └── pipeline.py                runs steps 1–6 in order
 ├── data/
 │   ├── raw/                       USGS download + provenance (never edited)
 │   ├── processed/                 daily_observations.csv, flood_model_data.csv
 │   ├── split/                     train.csv, test.csv
-│   ├── clean/                     train_clean.csv, test_clean.csv (17 features)
-│   └── features/
-│       ├── v1_strict/             strict |r| < 0.5 version (not used)
-│       ├── v2_level_trend/        FINAL dataset: 4 features + target
-│       └── v3_relaxed_079/        experiment: 5 features, |r| ≤ 0.79
-│   horizon3/                      3-day-ahead train / test
+│   ├── clean/                     train_clean.csv, test_clean.csv
+│   └── features/                  FINAL train.csv, test.csv (5 kept features + target)
 ├── models/
-│   ├── flood_model.joblib         tuned Logistic Regression, used by the API
-│   ├── flood_model_metadata.json  threshold, features, test scores
-│   ├── logreg_v3.joblib           5-feature experiment (not used by the API)
-│   ├── flood_model_3day.joblib    FINAL 3-day model (Logistic Regression baseline, 16 features)
-│   └── baseline_* / model_selection_metadata.json
+│   ├── floodguard_model.joblib    the final model, used by the web app
+│   ├── floodguard_model_metadata.json  threshold, features, scores, lead time, input ranges
+│   └── baseline_logistic_regression.joblib
 ├── reports/
-│   ├── figures/                   all charts (correlation, outliers, distribution, confusion matrices …)
-│   ├── baseline_report.md         Class 3 report
-│   ├── model_selection_report.md  Class 4 report
-│   ├── baseline/, model_selection/  metrics as CSV
+│   ├── figures/                   all charts
+│   ├── baseline_report.md, model_selection_report.md
+│   ├── baseline/, model_selection/  metrics as CSV, test predictions, lead time per flood
 │   └── data_quality.json, cleaning_report.json, feature_selection.json
 ├── api/
-│   ├── app.py                     FastAPI: /predict-3day (main), /predict (next day), /health, /model-info, page at /
-│   └── ui/index.html              web page with two tabs: 3-day forecast and next-day forecast
-├── tests/                         56 tests (data, cleaning, feature selection, API)
+│   ├── app.py                     FastAPI: /predict, /model-info, /health, page at /
+│   └── ui/index.html              the FloodGuard-AI web page
+├── slides/                        FloodGuard-AI_presentation.pptx (+ the script that builds it)
+├── tests/                         data, cleaning, models, API (incl. every kind of wrong input)
 ├── run.sh                         short commands (below)
 └── requirements.txt
 ```
@@ -61,55 +66,61 @@ python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m ipykernel install --user --name flood-prediction --display-name "Python (Flood prediction)"
 ```
-The kernel step lets Jupyter or VS Code run the notebook with this environment ("Python (Flood prediction)").
 
 ## Commands
 | Command | What it does |
 |---|---|
-| `bash run.sh pipeline` | Runs all steps from raw data to the saved model (about 1 minute) |
+| `bash run.sh pipeline` | Runs all 6 steps from raw data to the saved model (about 1 minute) |
 | `bash run.sh notebook` | Re-runs the notebook and saves its outputs |
 | `bash run.sh app` | Starts the web app at http://127.0.0.1:8001/ (API docs at `/docs`) |
+| `bash run.sh test` | Runs all tests |
+| `bash run.sh slides` | Rebuilds `slides/FloodGuard-AI_presentation.pptx` from the latest reports and charts |
 
 ## Web app
-| Tab / endpoint | Model | You enter |
-|---|---|---|
-| **3-day forecast** · `POST /predict-3day` | final 3-day Logistic Regression (16 features) | date to check + river level on 8 days + river flow on 7 days |
-| Next-day forecast · `POST /predict` | 1-day Logistic Regression (4 features) | date to check + river level on 2 days |
+1. Pick the day to check: today or up to 3 days ahead. The page shows which 8 reading days it needs.
+2. Enter (or paste from a spreadsheet, or load a real example) the river level for 8 days.
+3. Press **Check flood risk**: HIGH RISK OF FLOOD / NO HIGH RISK OF FLOOD, the probability, a chart, what drove the
+   result, and what to do next. Between 50% and the 92% warning threshold the page shows "Elevated: watch the river".
 
-The date to check must be today or later. The result is **HIGH RISK OF FLOOD** or **NO HIGH RISK OF FLOOD** with the probability.
-The 3-day tab draws the levels you enter against the 42 ft flood stage.
-| `bash run.sh test` | Runs all tests |
+Every input is checked as you type and again by the API. The checks catch:
+* letters, text, empty boxes
+* dates in the past or too far ahead
+* impossible levels (below 0 or above 80 ft)
+* a flow typed in the level box
+* a one-day jump over 15 ft
+* missing or extra days, and broken requests
 
-## Results (test years 2021–2025)
-### Next day (1,806 days, 22 flood days)
-| Model | Accuracy | Precision | Recall | F1 | Missed floods | False alarms |
-|---|---|---|---|---|---|---|
-| Majority class (always "no flood") | 0.988 | 0.00 | 0.00 | 0.00 | 22 | 0 |
-| Persistence (flood today → flood tomorrow) | 0.997 | 0.86 | 0.86 | 0.86 | 3 | 3 |
-| Linear trend rule (level + 1-day change ≥ 42 ft) | 0.998 | 0.88 | 1.00 | 0.94 | 0 | 3 |
-| Logistic Regression baseline (threshold 0.5) | 0.990 | 0.55 | 1.00 | 0.71 | 0 | 18 |
-| **Logistic Regression tuned (C = 10, threshold 0.85), next-day API model** | **0.998** | **0.85** | **1.00** | **0.92** | **0** | **4** |
-| Logistic Regression, 5 features with \|r\| ≤ 0.79 (C = 100, threshold 0.40) | 0.997 | 0.79 | 1.00 | 0.88 | 0 | 6 |
+Unusual but possible values are accepted with a warning.
 
-### Flood in 3 days (1,800 days, 22 flood days), main model
-Final comparison of 4 models (`bash run.sh pipeline`, step 9): 3 ML models on 16 features + the linear trend rule.
-Decision: **keep the baseline**, because no challenger beat it in train cross-validation.
-| Model | Accuracy | Precision | Recall | F1 | Missed floods | False alarms | Train-CV F1 (decision) |
-|---|---|---|---|---|---|---|---|
-| **Logistic Regression (baseline, C = 0.01, threshold 0.90), 3-day API model** | **0.987** | **0.49** | **0.82** | **0.61** | **4** | **19** | **0.74** |
-| Random Forest (threshold 0.04) | 0.951 | 0.19 | 0.91 | 0.31 | 2 | 86 | 0.37 |
-| Gradient Boosting (threshold 0.90) | 0.990 | 0.57 | 0.77 | 0.65 | 5 | 13 | 0.58 (recall 0.48) |
-| Linear trend rule (level + 3 × 1-day change ≥ 42 ft) | 0.969 | 0.27 | 0.86 | 0.41 | 3 | 52 | 0.56 |
+## Results
+### Feature engineering (step 4): keep features with |r| ≤ 0.7
+16 features are engineered from the raw data. A feature is kept only if its correlation with every kept feature is
+**|r| ≤ 0.7** (train only; river level and its 1-day change first). **5 features remain:**
+`stage_ft`, `stage_change_1d`, `day_of_year_sin`, `day_of_year_cos`, `stage_lag_7d`.
+River flow (r = 0.99 with the level), the other lags and the 3- and 7-day means and maximum (r ≥ 0.87) and the 3-day change
+(r = 0.80 with the 1-day change) are dropped because they repeat the same information.
 
-Charts with all 4 metrics per model: `reports/figures/*_metrics*.png`.
+### Final model (step 6), test years 2021–2025 (1,800 days, 22 flood days)
+Decision rule: keep the Logistic Regression baseline unless a challenger's train-CV F2 is more than 0.01 higher.
+Decision: **keep the baseline**.
+| Model | Accuracy | Precision | Recall | F1 | **F2** | Missed floods | False alarms | Train-CV F2 |
+|---|---|---|---|---|---|---|---|---|
+| **Logistic Regression (threshold 0.92), FloodGuard-AI** | **0.986** | **0.45** | **0.86** | **0.59** | **0.73** | **3** | **23** | **0.81** |
+| Random Forest | 0.952 | 0.19 | 0.86 | 0.31 | 0.50 | 3 | 83 | 0.65 |
+| Gradient Boosting | 0.963 | 0.23 | 0.86 | 0.36 | 0.56 | 3 | 64 | 0.69 |
+| Linear trend rule (level + 3 × 1-day change ≥ 42 ft) | 0.969 | 0.27 | 0.86 | 0.41 | 0.60 | 3 | 52 | 0.73 |
 
-**Features:** next-day model: `stage_ft`, `stage_change_1d`, `day_of_year_cos`, `day_of_year_sin`. 3-day model: all 16 past-only features (river level and flow, lags, changes, 3- and 7-day means and maximum, season).
-**Target:** `flood_stage_next_day`.
+**Lead time on the real floods of the test years:**
+
+| Flood | Peak | Flood days warned | Notice before it began |
+|---|---|---|---|
+| 3–9 Mar 2021 | 46.0 ft | 6 of 7 | 2 days |
+| 18–23 Feb 2025 | 46.1 ft | 5 of 6 | 2 days |
+| 6–14 Apr 2025 | 51.0 ft | 8 of 9 | 2 days |
 
 ## Data source and limits
 USGS National Water Information System, station 03303280, daily means 2000–2025 (public domain, credit USGS).
-Flood stage 42 ft from NOAA (gauge CNNI3). One gauge and daily means only, with a one-day horizon. The model leans on
-season, because most training floods were in February–April. Advisory only: always follow official National Weather Service warnings.
-
-Older files from earlier versions of this project were moved, not deleted, to the folder
-`../Flood predection_archive/`.
+Flood stage 42 ft from NOAA (gauge CNNI3).
+* One gauge and daily means only. Very sudden rises can be flagged late; rainfall and upstream gauges would help most.
+* The test years hold only 3 flood events, so test scores move a lot with a single day.
+* Advisory only: always follow official National Weather Service flood warnings.

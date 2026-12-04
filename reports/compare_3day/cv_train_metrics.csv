@@ -1,5 +1,0 @@
-model,threshold,accuracy,recall,precision,f1,TP,FN,FP,TN
-Logistic Regression,0.9,0.9877,0.9083,0.6188,0.7361,99,10,61,5610
-Random Forest,0.04,0.9417,0.9174,0.2336,0.3724,100,9,328,5343
-Gradient Boosting,0.9,0.9869,0.4771,0.7324,0.5778,52,57,19,5652
-Linear trend rule,,0.9723,0.9174,0.3984,0.5556,100,9,151,5520

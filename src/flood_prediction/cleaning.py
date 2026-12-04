@@ -19,14 +19,14 @@ import numpy as np
 import pandas as pd
 
 from flood_prediction.config import (CLEAN_DIR, FEATURES, FLOOD_STAGE_FT, PROCESSED_DIR, REPORTS_DIR,
-                                     ROOT, SPLIT_DIR, TARGET)
+                                     ROOT, SPLIT_DIR, TARGET, FUTURE_STAGE)
 
 REPORT = REPORTS_DIR / "cleaning_report.json"
 OBSERVATIONS = PROCESSED_DIR / "daily_observations.csv"
 
 MISSING_FLAG = "history_incomplete"            # 1 = some past values were missing and filled
-MODEL_FEATURES = FEATURES + [MISSING_FLAG]     # what the baseline model may use (17 columns)
-LEAKY_COLUMNS = ["stage_next_day_ft", "target_date"]   # tomorrow's value / date: never a feature
+MODEL_FEATURES = FEATURES + [MISSING_FLAG]     # candidate model inputs (17 columns)
+LEAKY_COLUMNS = [FUTURE_STAGE, "target_date"]        # the level / date of day t+3: never a feature
 INFO_COLUMNS = ["date", "flood_stage_today", "quality_flag"]  # kept for evaluation, NOT features
 
 VALID_RANGES = {                                 # physical sanity limits for this gauge
@@ -154,14 +154,14 @@ def main():
             for n, d in parts.items()},
         "decisions": [
             "Rows: none removed. 0 duplicates; every row has today's stage and a known label.",
-            "Removed stage_next_day_ft and target_date: they describe tomorrow (target leakage).",
+            "Removed stage_in_3_days_ft and target_date: they describe day t+3, the future (target leakage).",
             "Missing past values (mostly the 2006-2009 gauge outage) filled from the river's most "
             "recent known level in the same row (e.g. lag_2d <- lag_1d), then TRAIN median as a "
             "safety net; history_incomplete=1 marks those rows so the model knows they were patched.",
             "Extreme river levels and 7-10 ft daily jumps kept: they match equally large jumps "
             "in discharge, so they are real flood/dam behaviour, not sensor errors.",
             "USGS estimated/provisional readings kept and labelled in quality_flag for error analysis.",
-            "No scaling here: StandardScaler is fitted inside the baseline Pipeline on train only.",
+            "No scaling here: StandardScaler is fitted inside each model Pipeline on train only.",
             "Test part is cleaned with train statistics only and must not be used for tuning.",
         ],
     }

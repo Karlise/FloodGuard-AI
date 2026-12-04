@@ -1,12 +1,15 @@
-"""All settings and paths of the project in one place."""
+"""FloodGuard-AI: all settings and paths of the project in one place."""
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+PROJECT_NAME = "FloodGuard-AI"
 
-# ---- station and target ----
+# ---- station, task and target ----
 SITE = "03303280"                     # USGS: Ohio River at Cannelton Dam, Indiana (NOAA id CNNI3)
 FLOOD_STAGE_FT = 42.0                 # NOAA minor flood stage
-TARGET = "flood_stage_next_day"       # 1 if tomorrow's mean river level >= 42 ft
+HORIZON = 3                           # we warn 3 days ahead
+TARGET = "flood_in_3_days"            # 1 if the mean river level on day t+3 is >= 42 ft
+FUTURE_STAGE = "stage_in_3_days_ft"   # the level on day t+3 (used only to build the label, never a feature)
 SEED = 42
 START, END = "2000-01-01", "2025-12-31"
 TEST_START = "2021-01-01"             # train = 2000-2020, test = 2021-2025
@@ -16,27 +19,33 @@ DATA_URL = (
     "&statCd=00001,00003&siteStatus=all"
 )
 
-# ---- the 16 engineered features built from the raw data (before cleaning/selection) ----
-FEATURES = [
-    "stage_ft", "discharge_cfs", "stage_lag_1d", "stage_lag_2d",
-    "stage_lag_3d", "stage_lag_7d", "discharge_lag_1d",
-    "stage_change_1d", "stage_change_3d", "stage_mean_3d",
-    "stage_mean_7d", "stage_max_7d", "discharge_mean_3d",
-    "discharge_mean_7d", "day_of_year_sin", "day_of_year_cos",
-]
+# ---- the 16 engineered features, all known on day t (no future values) ----
+FEATURE_GROUPS = {
+    "level":   ["stage_ft"],                                            # how high the river is now
+    "trend":   ["stage_change_1d", "stage_change_3d"],                  # is it rising, and how fast
+    "season":  ["day_of_year_sin", "day_of_year_cos"],                  # time of year (floods: Feb-Apr)
+    "history": ["stage_lag_1d", "stage_lag_2d", "stage_lag_3d", "stage_lag_7d",
+                "stage_mean_3d", "stage_mean_7d", "stage_max_7d"],      # the level over the last week
+    "flow":    ["discharge_cfs", "discharge_lag_1d", "discharge_mean_3d", "discharge_mean_7d"],  # water volume
+}
+FEATURES = [f for group in FEATURE_GROUPS.values() for f in group]
+
+# ---- the metric we optimise ----
+# F2 weights recall twice as much as precision: a missed flood is worse than a false alarm.
+BETA = 2
 
 # ---- folders (pipeline order) ----
 DATA = ROOT / "data"
 RAW_DIR = DATA / "raw"                 # 1. USGS download, never edited
-PROCESSED_DIR = DATA / "processed"     # 2. daily table + engineered features
-SPLIT_DIR = DATA / "split"             # 3. chronological train / test
-CLEAN_DIR = DATA / "clean"             # 4. cleaned train / test
-FEATURES_DIR = DATA / "features"       # 5. feature-selected versions (v2_level_trend = final)
+PROCESSED_DIR = DATA / "processed"     # 1. daily table + engineered features + 3-day label
+SPLIT_DIR = DATA / "split"             # 2. chronological train / test
+CLEAN_DIR = DATA / "clean"             # 3. cleaned train / test
+FEATURES_DIR = DATA / "features"       # 4. final train / test with the chosen features
 MODELS_DIR = ROOT / "models"
 REPORTS_DIR = ROOT / "reports"
 FIGURES_DIR = REPORTS_DIR / "figures"
 
 RAW_FILE = RAW_DIR / "usgs_03303280_2000_2025.json"
-FINAL_VERSION = "v2_level_trend"
-FINAL_DIR = FEATURES_DIR / FINAL_VERSION
-FINAL_FEATURES = ["stage_ft", "stage_change_1d", "day_of_year_cos", "day_of_year_sin"]
+FEATURE_REPORT = REPORTS_DIR / "feature_selection.json"   # written by step 4, read by steps 5-6
+MODEL_FILE = MODELS_DIR / "floodguard_model.joblib"       # the one final model, used by the web app
+MODEL_META = MODELS_DIR / "floodguard_model_metadata.json"

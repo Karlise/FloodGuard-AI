@@ -1,7 +1,8 @@
-"""Step 1 - raw USGS data -> daily table + engineered features (data/processed/).
+"""Step 1 - raw USGS data -> daily table + 16 engineered features + 3-day label (data/processed/).
 
-Keeps the raw download unchanged, audits it, and builds features that only use
-the past (no future values). Run:  PYTHONPATH=src .venv/bin/python -m flood_prediction.data
+Keeps the raw download unchanged, audits it, and builds features that only use day t and
+earlier (no future values). The label is the river level 3 days later (day t+3) >= 42 ft.
+Run:  PYTHONPATH=src .venv/bin/python -m flood_prediction.data
 """
 import hashlib
 import json
@@ -13,7 +14,7 @@ import numpy as np
 import pandas as pd
 
 from .config import (RAW_DIR, RAW_FILE, PROCESSED_DIR, REPORTS_DIR, DATA_URL, START, END, SITE,
-                     FEATURES, TARGET, FLOOD_STAGE_FT)
+                     FEATURES, TARGET, FLOOD_STAGE_FT, HORIZON, FUTURE_STAGE)
 
 
 def write_json(path, value):
@@ -93,13 +94,13 @@ def parse_raw(payload):
                             for c in ["stage_ft", "discharge_cfs"]},
         "outlier_policy": "Retain all finite stage values and nonnegative discharge except source no-data sentinel; extremes can be floods.",
         "qualifier_policy": "Retain A (approved), P (provisional), and estimated values; preserve qualifiers for auditing.",
-        "missing_policy": "No interpolation. Keep calendar gaps. Require current/prior-day stage and observed next-day target; other feature gaps use train-only median imputation.",
+        "missing_policy": "No interpolation. Keep calendar gaps. Require current/prior-day stage and an observed level on day t+3 (the label); other feature gaps use train-only median imputation.",
     }
     return daily, audit
 
 
 def make_features(daily):
-    """Each row is issued after that station day ends; no future data are inputs."""
+    """Row t is issued after station day t ends. Features use days t-7..t only; the label uses day t+3."""
     if not isinstance(daily.index, pd.DatetimeIndex) or not daily.index.is_unique:
         raise ValueError("Expected unique daily DatetimeIndex")
     if not daily.index.equals(pd.date_range(daily.index.min(), daily.index.max(), name=daily.index.name)):
@@ -116,10 +117,11 @@ def make_features(daily):
     out["stage_max_7d"] = daily.stage_ft.rolling(7).max()
     angle = 2*np.pi*(daily.index.dayofyear - 1)/365.25
     out["day_of_year_sin"], out["day_of_year_cos"] = np.sin(angle), np.cos(angle)
-    out["target_date"] = out.index + pd.Timedelta(days=1)
-    out["stage_next_day_ft"] = daily.stage_ft.shift(-1)
-    out[TARGET] = (out.stage_next_day_ft >= FLOOD_STAGE_FT).astype("Int64")
-    out.loc[out.stage_next_day_ft.isna(), TARGET] = pd.NA
+    # label: river level on day t+3 (HORIZON days later). Unknown future level -> no label, not "no flood".
+    out["target_date"] = out.index + pd.Timedelta(days=HORIZON)
+    out[FUTURE_STAGE] = daily.stage_ft.shift(-HORIZON)
+    out[TARGET] = (out[FUTURE_STAGE] >= FLOOD_STAGE_FT).astype("Int64")
+    out.loc[out[FUTURE_STAGE].isna(), TARGET] = pd.NA
     out["flood_stage_today"] = (out.stage_ft >= FLOOD_STAGE_FT).astype(int)
     return out
 

@@ -3,24 +3,26 @@
   "method": "chronological split, no shuffling",
   "test_start": "2021-01-01",
   "purged_boundary_rows": [
+    "2020-12-29",
+    "2020-12-30",
     "2020-12-31"
   ],
   "train": {
-    "rows": 7268,
+    "rows": 7228,
     "share_of_rows": 0.801,
     "first_date": "2000-01-02",
-    "last_date": "2020-12-30",
-    "flood_days": 121,
-    "flood_rate": 0.0166,
-    "new_flood_days": 17
+    "last_date": "2020-12-28",
+    "flood_days": 123,
+    "flood_rate": 0.017,
+    "new_flood_days": 45
   },
   "test": {
-    "rows": 1806,
+    "rows": 1800,
     "share_of_rows": 0.199,
     "first_date": "2021-01-01",
-    "last_date": "2025-12-30",
+    "last_date": "2025-12-28",
     "flood_days": 22,
     "flood_rate": 0.0122,
-    "new_flood_days": 3
+    "new_flood_days": 9
   }
 }

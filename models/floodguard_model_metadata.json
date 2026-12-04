@@ -1,0 +1,124 @@
+{
+  "project": "FloodGuard-AI",
+  "model": "Logistic Regression",
+  "role": "baseline",
+  "model_version": "2026.12.04",
+  "decision": "no challenger beat the baseline's train-CV F2 (0.812) by more than 0.01, so the baseline is kept",
+  "station": "03303280",
+  "horizon_days": 3,
+  "target": "flood_in_3_days",
+  "flood_stage_ft": 42.0,
+  "features": [
+    "stage_ft",
+    "stage_change_1d",
+    "day_of_year_sin",
+    "day_of_year_cos",
+    "stage_lag_7d"
+  ],
+  "decision_threshold": 0.92,
+  "settings": {
+    "C": 0.1
+  },
+  "main_metric": "F2",
+  "trained_on": "2000-2020 (train years)",
+  "input_ranges_seen_in_training": {
+    "level_ft": [
+      10.02,
+      50.56
+    ],
+    "daily_level_change_ft": 10.24
+  },
+  "cv_train": {
+    "threshold": 0.92,
+    "accuracy": 0.9875,
+    "precision": 0.6194,
+    "recall": 0.8807,
+    "f1": 0.7273,
+    "f2": 0.8122,
+    "TP": 96.0,
+    "FN": 13.0,
+    "FP": 59.0,
+    "TN": 5612.0
+  },
+  "train": {
+    "accuracy": 0.9875,
+    "precision": 0.5882,
+    "recall": 0.8943,
+    "f1": 0.7097,
+    "f2": 0.81,
+    "TP": 110.0,
+    "FN": 13.0,
+    "FP": 77.0,
+    "TN": 7028.0
+  },
+  "test": {
+    "accuracy": 0.9856,
+    "precision": 0.4524,
+    "recall": 0.8636,
+    "f1": 0.5938,
+    "f2": 0.7308,
+    "TP": 19.0,
+    "FN": 3.0,
+    "FP": 23.0,
+    "TN": 1755.0
+  },
+  "test_flood_events": [
+    {
+      "flood_start": "2021-03-03",
+      "flood_end": "2021-03-09",
+      "flood_days": 7,
+      "peak_ft": 46.0,
+      "flood_days_warned": 6,
+      "first_warning_issued": "2021-03-01",
+      "days_of_notice_before_start": 2
+    },
+    {
+      "flood_start": "2025-02-18",
+      "flood_end": "2025-02-23",
+      "flood_days": 6,
+      "peak_ft": 46.1,
+      "flood_days_warned": 5,
+      "first_warning_issued": "2025-02-16",
+      "days_of_notice_before_start": 2
+    },
+    {
+      "flood_start": "2025-04-06",
+      "flood_end": "2025-04-14",
+      "flood_days": 9,
+      "peak_ft": 51.0,
+      "flood_days_warned": 8,
+      "first_warning_issued": "2025-04-04",
+      "days_of_notice_before_start": 2
+    }
+  ],
+  "model_file": "floodguard_model.joblib",
+  "all_candidates": {
+    "Logistic Regression": {
+      "threshold": 0.92,
+      "params": {
+        "C": 0.1
+      }
+    },
+    "Random Forest": {
+      "threshold": 0.08,
+      "params": {
+        "max_depth": null,
+        "min_samples_leaf": 5
+      }
+    },
+    "Gradient Boosting": {
+      "threshold": 0.4,
+      "params": {
+        "learning_rate": 0.1,
+        "max_depth": 2,
+        "max_iter": 100
+      }
+    },
+    "Linear trend rule": {
+      "threshold": null,
+      "params": {
+        "rule": "stage_ft + 3 x stage_change_1d >= 42 ft"
+      }
+    }
+  }
+}
