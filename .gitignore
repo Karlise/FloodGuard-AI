@@ -23,3 +23,6 @@ FloodGuard-AI/
 .venv-old-*/
 .venv-failed-*/
 /FloodGuard-AI/
+
+*.egg-info/
+/Untitled
