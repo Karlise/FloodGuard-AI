@@ -1,6 +1,6 @@
 """Step 4 - explore the cleaned data and engineer the feature set (Class 2 + Class 4).
 
-Part A - exploration charts (train only): river level history, correlation matrix of all 17 cleaned features,
+Part A - exploration charts (train only): river level history, correlation matrix of all 18 cleaned features,
          outliers (IQR rule, kept), distribution of the 3-day label in train and test.
 Part B - feature engineering rule (team decision): keep only features whose correlation with every other kept
          feature is |r| <= 0.7, measured on TRAIN. Greedy order: the river level and its 1-day change first
@@ -53,7 +53,7 @@ def plot_history():
 
 
 def plot_correlation(train, cols=None, name="correlation_matrix.png",
-                     title="Correlation matrix: 17 cleaned features + 3-day target (train 2000–2020)"):
+                     title="Correlation matrix: 18 cleaned features + 3-day target (train 2000–2020)"):
     cols = (cols or MODEL_FEATURES) + [TARGET]
     corr = train[cols].corr()
     small = len(cols) < 10

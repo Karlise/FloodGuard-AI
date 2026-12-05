@@ -19,14 +19,15 @@ DATA_URL = (
     "&statCd=00001,00003&siteStatus=all"
 )
 
-# ---- the 16 engineered features, all known on day t (no future values) ----
+# ---- the 17 engineered features, all known on day t (no future values) ----
 FEATURE_GROUPS = {
     "level":   ["stage_ft"],                                            # how high the river is now
     "trend":   ["stage_change_1d", "stage_change_3d"],                  # is it rising, and how fast
     "season":  ["day_of_year_sin", "day_of_year_cos"],                  # time of year (floods: Feb-Apr)
     "history": ["stage_lag_1d", "stage_lag_2d", "stage_lag_3d", "stage_lag_7d",
                 "stage_mean_3d", "stage_mean_7d", "stage_max_7d"],      # the level over the last week
-    "flow":    ["discharge_cfs", "discharge_lag_1d", "discharge_mean_3d", "discharge_mean_7d"],  # water volume
+    "flow":    ["discharge_cfs", "discharge_lag_1d", "discharge_mean_3d", "discharge_mean_7d",  # water volume
+                "discharge_growth_1d"],                                  # how fast the flow is growing
 }
 FEATURES = [f for group in FEATURE_GROUPS.values() for f in group]
 

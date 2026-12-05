@@ -228,9 +228,9 @@ for i, (head, lab, col, lines) in enumerate([
         "One day is too short to move people, goods and barges.",
     ]),
     ("Our solution", "AI", GREEN, [
-        "An AI model that reads the last 8 days of river level and gives the chance that the river is ≥ 42 ft in 3 days.",
+        "An AI model that reads 8 days of river level and 2 days of river flow, and gives the chance that the river is ≥ 42 ft in 3 days.",
         "Logistic Regression trained on 21 years of USGS data (2000–2020), tested on 2021–2025.",
-        "A web app: enter 8 levels, get HIGH / NO HIGH RISK OF FLOOD with the reasons.",
+        "A web app: enter the readings, get HIGH / NO HIGH RISK OF FLOOD with the reasons.",
     ]),
 ]):
     x = 0.6 + i * 6.15
@@ -247,7 +247,7 @@ flood_days = split["train"]["flood_days"] + split["test"]["flood_days"]
 cells = [
     (f"{quality['calendar_rows']:,}", "days of data", "1 Jan 2000 – 31 Dec 2025, one row per day"),
     ("2", "measured variables", "river level (ft) and river flow (ft³/s)"),
-    ("16", "engineered features", "lags, 1- and 3-day change, 3- and 7-day means, flow, season"),
+    ("17", "engineered features", "lags, 1- and 3-day change, 3- and 7-day means, flow and its growth, season"),
     ("42 ft", "flood stage", "NOAA minor flood stage for this gauge"),
     (f"{flood_days}", "flood-in-3-days rows", f"only {flood_days / (split['train']['rows'] + split['test']['rows']):.1%} of the {split['train']['rows'] + split['test']['rows']:,} usable rows"),
     ("80 / 20", "train / test split", f"train 2000–2020 ({split['train']['rows']:,} days) · test 2021–2025 ({split['test']['rows']:,} days)"),
@@ -291,7 +291,7 @@ for i, (num, head, body) in enumerate(cells):
 
 # =============== 4. Correlation matrix (before) ===============
 s = new_slide()
-title(s, "Correlation matrix of our dataset", "17 cleaned features + target, train years 2000–2020")
+title(s, "Correlation matrix of our dataset", "18 cleaned features + target, train years 2000–2020")
 picture(s, FIG / "correlation_matrix.png", 0.5, 1.7, 7.9, 5.3)
 corr = feats["correlation"]
 card(s, 8.75, 1.95, 4.0, 4.8, fill=LIGHT)
@@ -308,15 +308,15 @@ title(s, "Feature engineering: keep features with |r| ≤ 0.7",
 picture(s, FIG / "correlation_matrix_selected.png", 0.5, 1.75, 6.2, 5.2)
 kept_words = {"stage_ft": "river level today", "stage_change_1d": "rise over the last day",
               "day_of_year_sin": "time of year (sin)", "day_of_year_cos": "time of year (cos)",
-              "stage_lag_7d": "river level 7 days ago"}
+              "stage_lag_7d": "river level 7 days ago", "discharge_growth_1d": "how fast the flow is growing"}
 card(s, 7.0, 1.95, 5.75, 2.75, fill=LIGHT)
-text(s, 7.3, 2.15, 5.2, 0.45, f"Kept: {len(feats['chosen_features'])} of 16 features", size=18, bold=True, color=GREEN)
+text(s, 7.3, 2.15, 5.2, 0.45, f"Kept: {len(feats['chosen_features'])} of {len(feats['chosen_features']) + len(feats['dropped_features'])} features", size=18, bold=True, color=GREEN)
 text(s, 7.3, 2.7, 5.2, 1.9, [[(f, {"bold": True}), (f"  {kept_words[f]}", {"color": MUTED})] for f in feats["chosen_features"]],
      size=14, spacing=3)
 card(s, 7.0, 4.9, 5.75, 1.95, fill=LIGHT)
 text(s, 7.3, 5.1, 5.2, 0.45, f"Dropped: {len(feats['dropped_features'])} features", size=18, bold=True, color=FLOOD)
 text(s, 7.3, 5.6, 5.2, 1.2, [
-    "River flow (4 features): r = 0.91–0.99 with the level",
+    "Raw river flow (4 features): r = 0.91–0.99 with the level",
     "Other lags, 3/7-day means and max: r = 0.87–0.98",
     "3-day change: r = 0.80 with the 1-day change"], size=14, spacing=3)
 
@@ -407,33 +407,74 @@ names = ["Logistic Reg.", "Random Forest", "Gradient Boost.", "Trend rule"]
 metrics_chart(s, ms_cv, 0.5, 1.6, 6.15, 4.75, "Training (cross-validation)", names=names)
 metrics_chart(s, ms_test, 6.7, 1.6, 6.15, 4.75, "Test 2021–2025", names=names)
 card(s, 0.6, 6.45, 12.15, 0.6, fill=LIGHT)
-text(s, 0.8, 6.45, 11.8, 0.6, [[("Same recall on test (19 of 22) for all four; ", {}),
-                                (f"Logistic Regression has by far the fewest false alarms ({int(fin.FP)} vs "
-                                 f"{int(ms_test.loc['Linear trend rule', 'FP'])}–{int(ms_test.FP.max())}), so the best F2.", {"bold": True})]],
+others = ms_test.drop(index=meta["model"])
+text(s, 0.8, 6.45, 11.8, 0.6, [[(f"Logistic Regression has by far the fewest false alarms ({int(fin.FP)} vs "
+                                 f"{int(others.FP.min())}–{int(others.FP.max())}), so the best F2", {"bold": True}),
+                                (f"; recall on test is {int(others.TP.min())}–{int(others.TP.max())} of 22 for the others "
+                                 f"and {int(fin.TP)} for ours.", {})]],
      size=14, anchor=MSO_ANCHOR.MIDDLE)
 
-# =============== 12. Result ===============
+# =============== 12. Result: the answer, told with one real flood ===============
 s = new_slide(dark=True)
-title(s, "What FloodGuard-AI delivers", "Test years 2021–2025, used once at the end", dark=True)
 ev = meta["test_flood_events"]
-stats = [(f"{int(fin.TP)} / 22", "flood days caught", f"recall {fin.recall:.2f}"),
-         (f"{fin.f2:.2f}", "F2 on test", f"train CV {ms_cv.loc[meta['model'], 'f2']:.2f}"),
-         (f"{min(e['days_of_notice_before_start'] for e in ev)} days", "notice before each flood",
-          f"all {len(ev)} floods of 2021–2025"),
-         (f"{int(fin.FP)}", "false alarms in 5 years", "about 4–5 a year")]
-for i, (big, lab, small) in enumerate(stats):
-    x = 0.6 + i * 3.08
-    card(s, x, 2.05, 2.9, 2.6, fill="13325B")
-    text(s, x + 0.25, 2.3, 2.45, 0.95, big, size=36, font=HEAD, bold=True, color=WHITE)
-    text(s, x + 0.25, 3.3, 2.45, 0.45, lab, size=16, bold=True, color=ICE)
-    text(s, x + 0.25, 3.8, 2.45, 0.7, small, size=14, color=ICE)
-text(s, 0.6, 5.0, 12.1, 1.6, [
-    [("Web app: ", {"bold": True, "color": WHITE}),
-     ("enter 8 river levels → HIGH / NO HIGH RISK OF FLOOD, the probability and what drove it. Every input is checked "
-      "(letters, impossible levels, wrong dates).", {"color": ICE})],
-    [("Next steps: ", {"bold": True, "color": WHITE}),
-     ("add rainfall forecasts and upstream gauges to catch very sudden rises earlier.", {"color": ICE})],
-], size=16, spacing=10)
+notice = min(e["days_of_notice_before_start"] for e in ev)
+title(s, f"Can we see a flood coming? Yes, {notice} days early",
+      "What FloodGuard-AI did before the February 2025 flood, a flood it had never seen", dark=True)
+
+story = next(e for e in ev if e["flood_start"].startswith("2025-02"))
+levels = pd.read_csv(ROOT / "data/processed/daily_observations.csv", parse_dates=["date"],
+                     index_col="date")["stage_ft"]
+preds = pd.read_csv(REP / "model_selection/test_predictions.csv", parse_dates=["date"], index_col="date")
+warn_day, flood_day = pd.Timestamp(story["first_warning_issued"]), pd.Timestamp(story["flood_start"])
+flood_end = pd.Timestamp(story["flood_end"])
+days = pd.date_range(warn_day - pd.Timedelta(days=3), flood_end + pd.Timedelta(days=2))
+prob = preds.loc[warn_day, f"{meta['model']} probability"]
+AMBER = "E8A33A"
+cw, gap, x0, y0 = 12.1 / len(days), 0.06, 0.6, 2.3
+cx = lambda d: x0 + (d - days[0]).days * cw
+
+# callout above the warning day
+text(s, cx(warn_day), 1.82, W - 0.6 - cx(warn_day), 0.4,
+     [[(f"{warn_day:%-d %b}: FloodGuard-AI warns. ", {"bold": True, "color": AMBER}),
+       (f"{prob:.0%} chance of a flood in 3 days, while the river is still at {levels[warn_day]:.1f} ft",
+        {"color": ICE})]], size=14)
+for d in days:
+    lv = levels[d]
+    fill, ink = (FLOOD, WHITE) if lv >= meta["flood_stage_ft"] else \
+                (AMBER, NAVY) if warn_day <= d < flood_day else ("13325B", ICE)
+    card(s, cx(d), y0, cw - gap, 1.05, fill=fill)
+    text(s, cx(d), y0 + 0.12, cw - gap, 0.3, f"{d:%-d %b}", size=11, color=ink, align=PP_ALIGN.CENTER)
+    text(s, cx(d), y0 + 0.47, cw - gap, 0.45, f"{lv:.1f} ft", size=15, bold=True, color=ink, align=PP_ALIGN.CENTER)
+
+# brackets under the days
+def bracket(d1, d2, color, label):
+    x, w = cx(d1), cx(d2) + cw - gap - cx(d1)
+    bar = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(x), Inches(y0 + 1.15), Inches(w), Inches(0.07))
+    bar.fill.solid(); bar.fill.fore_color.rgb = rgb(color); bar.line.fill.background()
+    text(s, x, y0 + 1.28, w, 0.35, label, size=13, bold=True, color=color, align=PP_ALIGN.CENTER)
+bracket(warn_day, flood_day - pd.Timedelta(days=1), AMBER, f"{notice} days to prepare")
+bracket(flood_day, flood_end, "F08080", f"River above 42 ft: flooding, peak {story['peak_ft']:.1f} ft")
+
+# three plain take-aways
+n_flood = int(fin.TP + fin.FN)
+cards = [(f"All {len(ev)} floods warned", f"Between 2021 and 2025 the river flooded {len(ev)} times. Each time, "
+                                         f"FloodGuard-AI warned {notice} days before the water went over 42 ft."),
+         (f"{int(fin.TP)} of {n_flood} flood days", "Almost every day the river was flooded had been warned about "
+                                                    "3 days in advance."),
+         (f"About {fin.FP / 5:.0f} false alarms a year", f"A small price for {notice} days to move people, cars, "
+                                                          "animals and goods to safety.")]
+for i, (big, small) in enumerate(cards):
+    x = 0.6 + i * 4.1
+    card(s, x, 4.3, 3.95, 1.7, fill="13325B")
+    text(s, x + 0.25, 4.45, 3.5, 0.5, big, size=20, font=HEAD, bold=True, color=WHITE)
+    text(s, x + 0.25, 5.0, 3.5, 0.9, small, size=13, color=ICE)
+
+text(s, 0.6, 6.25, 12.1, 0.6, [
+    [("Anyone can use it: ", {"bold": True, "color": WHITE}),
+     ("type the river readings into the FloodGuard-AI website and get a clear answer with the reasons. ",
+      {"color": ICE}),
+     ("Next: ", {"bold": True, "color": WHITE}),
+     ("add rainfall and upstream rivers to warn even earlier.", {"color": ICE})]], size=14)
 
 # ---- speaker notes: a plain-English explanation of every slide ----
 NOTES = [
@@ -444,14 +485,14 @@ NOTES = [
     # 2 problem and solution
     "Problem: the Ohio River at Cannelton, Indiana, floods when the water reaches 42 feet. People usually only know a "
     "flood is coming the day before, and one day is not enough time to move families, animals, goods or boats.\n\n"
-    "Solution: FloodGuard-AI looks at the river level for the last 8 days and gives the chance that the river will be "
-    "at or above 42 feet in 3 days. We trained it on 21 years of real data (2000-2020) and tested it on the next 5 "
+    "Solution: FloodGuard-AI looks at the river level for the last 8 days and the river flow for the last 2 days, and "
+    "gives the chance that the river will be at or above 42 feet in 3 days. We trained it on 21 years of real data (2000-2020) and tested it on the next 5 "
     "years (2021-2025), which it had never seen.",
     # 3 dataset
     "The data comes from a river gauge run by the US Geological Survey, a government agency. It gives one measurement "
     "per day for 26 years: 9,497 days. Each day has 2 measurements: how high the river is (in feet) and how much "
-    "water is flowing. From those two we created 16 features: extra columns such as yesterday's level, how much the "
-    "river rose today, and the time of year. 42 feet is the official flood level. Floods are rare: only 145 days "
+    "water is flowing. From those two we created 17 features: extra columns such as yesterday's level, how much the "
+    "river rose today, how fast the flow is growing, and the time of year. 42 feet is the official flood level. Floods are rare: only 145 days "
     "(1.6%) were 'flood in 3 days' days. We used the first 80% of the years to teach the model and the last 20% to "
     "test it.",
     # 4 cleaning
@@ -467,10 +508,11 @@ NOTES = [
     "of the time, so they carry the same information. Keeping copies makes the model confused and harder to explain.",
     # 6 feature engineering
     "Our rule: keep a column only if it is not too similar to any column we already kept (similarity of 0.7 or "
-    "less). We started with the two most important ones: today's river level and how much it rose today. 5 columns "
-    "survived: river level today, the rise over the last day, the time of year (two columns), and the river level a "
-    "week ago. The other 11 were dropped because they repeated the same information. A bonus: the website only "
-    "needs 8 river levels from the user.",
+    "less). We started with the two most important ones: today's river level and how much it rose today. 6 columns "
+    "survived: river level today, the rise over the last day, the time of year (two columns), the river level a week "
+    "ago, and how fast the river flow is growing from one day to the next. The raw flow itself was dropped because "
+    "it moves exactly like the level, but its growth tells the model something new. The other 11 were dropped "
+    "because they repeated the same information. So the website asks for 8 river levels and 2 flow values.",
     # 7 distribution
     "Our data is imbalanced: about 98 out of 100 days are normal and only about 1-2 are flood days. That is true for "
     "both the training years (1.7%) and the test years (1.2%), so our test is fair. Because floods are so rare, a "
@@ -485,7 +527,7 @@ NOTES = [
     # 9 baseline confusion matrix
     "Our first, simple model is Logistic Regression with default settings. A confusion matrix is a 2x2 table of right "
     "and wrong answers. TP: floods we caught. FN: floods we missed. FP: false alarms. TN: normal days correctly "
-    "called normal. On the test years the baseline caught 20 of 22 flood days, which is very good. But it raised 81 "
+    "called normal. On the test years the baseline caught 20 of 22 flood days, which is very good. But it raised 84 "
     "false alarms, so only 1 warning in 5 was right. Next, we needed to cut the false alarms.",
     # 10 baselines on all metrics
     "We compared four simple approaches. Always saying 'no flood' is 99% accurate, but it never warns, so it is "
@@ -496,19 +538,25 @@ NOTES = [
     "We followed 4 steps. 1) Tune: we tested different settings using only the training years. 2) Choose the "
     "threshold: the model gives a percentage, and we raise the alarm only when it is 92% or higher, the cut-off that "
     "gave the best F2. 3) Decide: we keep our baseline unless another model is clearly better. 4) Test once: only at "
-    "the end did we check the 2021-2025 years. Result: false alarms fell from 81 to 23, and the model still caught "
+    "the end did we check the 2021-2025 years. Result: false alarms fell from 84 to 22, and the model still caught "
     "19 of 22 flood days.",
     # 12 train and test on different models
     "We compared our model with three challengers: Random Forest, Gradient Boosting (two more complex models) and "
-    "the trend rule. On the test years all four caught the same 19 of 22 flood days. The difference is false alarms: "
-    "ours gave 23, the others 52 to 83. So our model has the best F2, in training (0.81) and in testing (0.73). The "
-    "more complex models learned the past too closely and didn't do as well on new years.",
+    "the trend rule. On the test years they all caught about the same number of flood days (19 to 21 of 22). The "
+    "big difference is false alarms: ours gave 22, the others 52 to 84. Random Forest caught 2 more flood days but "
+    "raised 62 more false alarms. So our model has the best F2, in training (0.81) and in testing (0.74). The more "
+    "complex models learned the past too closely and didn't do as well on new years.",
     # 13 results
-    "It caught 19 of 22 flood days in years it had never seen. It warned 2 days before each of the 3 floods started "
-    "in 2021-2025. It made about 4-5 false alarms a year. Anyone can use the website: type 8 river levels and get "
-    "HIGH RISK or NO HIGH RISK, with the reasons. It also catches mistakes such as letters or impossible numbers. "
-    "Next step: add rainfall forecasts and upstream river data, to catch very sudden floods even earlier. It is a "
-    "helper, not a replacement: people should always follow official flood warnings.",
+    "This is the answer to the question on our first slide: can we see a flood coming? Yes, 2 days early. "
+    "Here is a real example, February 2025, a flood the model never saw while learning. Each box is one day with "
+    "the river level. On 16 February the river was at about 37 feet, below the 42-foot flood line, and nothing "
+    "looked dangerous yet. But FloodGuard-AI said: 99 percent chance of a flood in 3 days. Two days later, on 18 "
+    "February, the river went over 42 feet and stayed there for 6 days, peaking at 46 feet. So people had 2 days "
+    "to prepare: move their cars, animals and belongings, and get sandbags ready. "
+    "It was the same for all 3 floods between 2021 and 2025: every one was warned about 2 days early. It warned "
+    "on 19 of the 22 flooded days, and it gave about 4 false alarms a year, which is a small price for that "
+    "time to act. Anyone can use it through our website. Next, adding rainfall and upstream rivers would let it "
+    "warn even earlier. It is a helper, not a replacement: people should always follow official flood warnings.",
 ]
 assert len(NOTES) == len(prs.slides), (len(NOTES), len(prs.slides))
 for slide, note in zip(prs.slides, NOTES):

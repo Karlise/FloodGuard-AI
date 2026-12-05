@@ -25,6 +25,7 @@
     "discharge_lag_1d",
     "discharge_mean_3d",
     "discharge_mean_7d",
+    "discharge_growth_1d",
     "history_incomplete"
   ],
   "info_columns_not_features": [
@@ -52,12 +53,13 @@
     "discharge_cfs": 113000.0,
     "discharge_lag_1d": 113000.0,
     "discharge_mean_3d": 112666.66666666669,
-    "discharge_mean_7d": 115628.57142857143
+    "discharge_mean_7d": 115628.57142857143,
+    "discharge_growth_1d": -0.008888947417246
   },
   "audit_before_cleaning": {
     "train": {
       "rows": 7228,
-      "columns": 21,
+      "columns": 22,
       "duplicate_rows": 0,
       "duplicate_dates": 0,
       "missing_values_per_feature": {
@@ -89,7 +91,7 @@
     },
     "test": {
       "rows": 1800,
-      "columns": 21,
+      "columns": 22,
       "duplicate_rows": 0,
       "duplicate_dates": 0,
       "missing_values_per_feature": {

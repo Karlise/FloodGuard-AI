@@ -1,4 +1,4 @@
-"""Step 1 - raw USGS data -> daily table + 16 engineered features + 3-day label (data/processed/).
+"""Step 1 - raw USGS data -> daily table + 17 engineered features + 3-day label (data/processed/).
 
 Keeps the raw download unchanged, audits it, and builds features that only use day t and
 earlier (no future values). The label is the river level 3 days later (day t+3) >= 42 ft.
@@ -115,6 +115,8 @@ def make_features(daily):
         out[f"stage_mean_{window}d"] = daily.stage_ft.rolling(window).mean()
         out[f"discharge_mean_{window}d"] = daily.discharge_cfs.rolling(window).mean()
     out["stage_max_7d"] = daily.stage_ft.rolling(7).max()
+    # how fast the flow is growing: ln(flow today / flow yesterday), about the % change (0.10 = +10%)
+    out["discharge_growth_1d"] = np.log(daily.discharge_cfs / daily.discharge_cfs.shift(1))
     angle = 2*np.pi*(daily.index.dayofyear - 1)/365.25
     out["day_of_year_sin"], out["day_of_year_cos"] = np.sin(angle), np.cos(angle)
     # label: river level on day t+3 (HORIZON days later). Unknown future level -> no label, not "no flood".

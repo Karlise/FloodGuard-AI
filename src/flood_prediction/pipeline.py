@@ -2,7 +2,7 @@
 
     PYTHONPATH=src .venv/bin/python -m flood_prediction.pipeline
 
-1. data             raw USGS download -> 16 features + 3-day label -> data/processed/   (Class 2)
+1. data             raw USGS download -> 17 features + 3-day label -> data/processed/   (Class 2)
 2. split            chronological train 2000-2020 / test 2021-2025 -> data/split/       (Class 2)
 3. cleaning         missing values, leakage, quality flags -> data/clean/              (Class 2)
 4. features         exploration charts + keep features with |r| <= 0.7 -> data/features/ (Class 2 + 4)

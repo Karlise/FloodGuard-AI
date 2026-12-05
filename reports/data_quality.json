@@ -60,6 +60,7 @@
     "discharge_cfs",
     "discharge_lag_1d",
     "discharge_mean_3d",
-    "discharge_mean_7d"
+    "discharge_mean_7d",
+    "discharge_growth_1d"
   ]
 }

@@ -12,6 +12,9 @@ from flood_prediction.data import make_features
 
 FIXED_TODAY = date(2026, 12, 3)
 LEVELS = [18.53, 19.48, 20.93, 24.48, 27.32, 28.66, 31.04, 36.81]       # real readings, 22 Feb - 1 Mar 2021
+FLOWS = [312000, 426000]                                                  # last 2 days of the March 2021 rise
+HIGH_FLOWS = [359000, 435000]
+NORMAL_FLOWS = [19500, 14800]
 HIGH_LEVELS = [35.93, 37.67, 38.35, 37.89, 36.16, 33.32, 32.47, 37.26]   # Feb 2025, before the flood
 NORMAL_LEVELS = [11.44, 11.27, 11.11, 11.74, 11.77, 11.43, 11.22, 11.02]  # July 2024
 
@@ -24,7 +27,7 @@ def client(monkeypatch):
 
 
 def body(**kw):
-    return {"forecast_date": str(FIXED_TODAY + timedelta(days=3)), "levels_ft": LEVELS, **kw}
+    return {"forecast_date": str(FIXED_TODAY + timedelta(days=3)), "levels_ft": LEVELS, "flows_cfs": FLOWS, **kw}
 
 
 def errors(r):
@@ -39,17 +42,27 @@ def test_health_and_model_info(client):
     info = client.get("/model-info").json()
     assert info["name"] == "FloodGuard-AI" and info["horizon_days"] == 3 and info["main_metric"] == "F2"
     assert {"f2", "recall", "precision", "f1", "accuracy"} <= set(info["test"])
-    assert info["input_rules"]["levels_ft"]["count"] == 8 and "flows_cfs" not in info["input_rules"]
-    assert info["features"] == ["stage_ft", "stage_change_1d", "day_of_year_sin", "day_of_year_cos", "stage_lag_7d"]
+    assert info["input_rules"]["levels_ft"]["count"] == 8 and info["input_rules"]["flows_cfs"]["count"] == 2
+    assert info["features"] == ["stage_ft", "stage_change_1d", "day_of_year_sin", "day_of_year_cos", "stage_lag_7d",
+                                "discharge_growth_1d"]
 
 
 def test_high_water_gives_high_risk_with_reasons(client):
-    out = client.post("/predict", json=body(levels_ft=HIGH_LEVELS)).json()
+    out = client.post("/predict", json=body(levels_ft=HIGH_LEVELS, flows_cfs=HIGH_FLOWS)).json()
     assert out["high_risk"] is True and out["flood_risk"] == "HIGH RISK OF FLOOD" and out["risk_band"] == "high"
     assert out["readings_to"] == "2026-12-03" and out["readings_from"] == "2026-11-26"
     assert out["change_last_day_ft"] == pytest.approx(4.79) and out["trend_projection_ft"] == pytest.approx(51.63)
     assert out["drivers"][0]["effect"] == "raises risk" and len(out["drivers"]) == 3
-    assert out["warnings"] == []
+    assert out["warnings"] == [] and out["flooding_now"] is False
+
+
+def test_river_already_above_flood_stage_always_warns(client):
+    """The user's case: 44 ft and flat in December. The model alone is just under its line, the safety rule warns."""
+    out = client.post("/predict", json=body(levels_ft=[40, 42, 45, 50, 49, 45, 44, 44],
+                                            flows_cfs=[480000, 470000])).json()
+    assert out["probability"] < out["decision_threshold"]
+    assert out["flooding_now"] is True and out["high_risk"] is True and out["risk_band"] == "flooding"
+    assert out["flood_risk"] == "HIGH RISK OF FLOOD"
 
 
 def test_rising_river_in_december_is_elevated_not_a_warning(client):
@@ -59,16 +72,16 @@ def test_rising_river_in_december_is_elevated_not_a_warning(client):
 
 
 def test_normal_river_is_no_high_risk(client):
-    out = client.post("/predict", json=body(levels_ft=NORMAL_LEVELS)).json()
+    out = client.post("/predict", json=body(levels_ft=NORMAL_LEVELS, flows_cfs=NORMAL_FLOWS)).json()
     assert out["high_risk"] is False and out["risk_band"] == "low" and out["probability"] < 0.01
 
 
 def test_features_match_the_training_code():
     """The API's own formulas must give exactly what data.make_features gave in training."""
     idx = pd.date_range("2021-02-22", periods=8, name="date")
-    daily = pd.DataFrame({"stage_ft": LEVELS, "discharge_cfs": 150000.0}, index=idx)
+    daily = pd.DataFrame({"stage_ft": LEVELS, "discharge_cfs": [150000.0] * 6 + FLOWS}, index=idx)
     expected = make_features(daily).iloc[-1][api.FEATURES]
-    got = api.features_from_readings(LEVELS, idx[-1].date())
+    got = api.features_from_readings(LEVELS, FLOWS, idx[-1].date())
     assert pd.Series(got)[api.FEATURES].to_numpy() == pytest.approx(expected.to_numpy().astype(float))
 
 
@@ -77,21 +90,22 @@ def test_prediction_matches_saved_model_on_a_real_test_day(client, monkeypatch):
     test = pd.read_csv(api.HERE.parent / "data/features/test.csv", parse_dates=["date"])
     row = test.iloc[60]                                    # a winter day in 2021
     w = daily.loc[row.date - pd.Timedelta(days=7):row.date]
-    monkeypatch.setattr(api, "today", lambda: (row.date + pd.Timedelta(days=3)).date())
+    monkeypatch.setattr(api, "today", lambda: row.date.date())               # readings end "today"
     r = client.post("/predict", json={"forecast_date": str((row.date + pd.Timedelta(days=3)).date()),
-                                      "levels_ft": w.stage_ft.tolist()})
+                                      "levels_ft": w.stage_ft.tolist(), "flows_cfs": w.discharge_cfs.iloc[-2:].tolist()})
     expected = joblib.load(api.MODEL_FILE).predict_proba(test.loc[[60], api.FEATURES])[0, 1]
     assert r.status_code == 200 and r.json()["probability"] == pytest.approx(expected, abs=1e-4)
 
 
 # ---------------- dates ----------------
-def test_today_up_to_three_days_ahead_are_allowed(client):
-    for k in range(4):
-        assert client.post("/predict", json=body(forecast_date=str(FIXED_TODAY + timedelta(days=k)))).status_code == 200
+def test_forecast_is_always_three_days_after_today(client):
+    out = client.post("/predict", json=body()).json()
+    assert out["forecast_date"] == "2026-12-06" and out["readings_to"] == str(FIXED_TODAY)    # readings end today
 
 
 @pytest.mark.parametrize("value, words", [
-    ("2026-12-02", "in the past"), ("2026-12-07", "latest date"), ("2026-02-30", "real date"),
+    ("2026-12-02", "in the past"), ("2026-12-03", "must be 2026-12-06"), ("2026-12-04", "must be 2026-12-06"),
+    ("2026-12-07", "must be 2026-12-06"), ("2026-02-30", "real date"),
     ("03/12/2026", "YYYY-MM-DD"), ("tomorrow", "YYYY-MM-DD"), (20261204, "YYYY-MM-DD"), (None, "YYYY-MM-DD")])
 def test_bad_dates_are_rejected_with_a_clear_message(client, value, words):
     assert words in errors(client.post("/predict", json=body(forecast_date=value)))
@@ -119,13 +133,28 @@ def test_bad_levels_are_rejected(client, levels, words):
     assert words in errors(client.post("/predict", json=body(levels_ft=levels)))
 
 
+@pytest.mark.parametrize("flows, words", [
+    (["lots", 426000], "must be a number"),
+    ([312000, 426.0], "Did you type it in thousands"),        # 426 instead of 426,000
+    ([312000, 0.0], "between 1,000 and 2,000,000"),
+    ([312000, 5e6], "between 1,000 and 2,000,000"),
+    ([426000], "need exactly 2 values"),
+])
+def test_bad_flows_are_rejected(client, flows, words):
+    assert words in errors(client.post("/predict", json=body(flows_cfs=flows)))
+
+
+def test_high_level_with_tiny_flow_is_rejected(client):
+    assert "does not match" in errors(client.post("/predict", json=body(flows_cfs=[312000, 30000.0])))
+
+
 def test_non_finite_extra_fields_and_bad_json_are_rejected(client):
     assert "is not an accepted field" in errors(client.post("/predict", json={**body(), "rain_mm": 3}))
-    assert "is not an accepted field" in errors(client.post("/predict", json={**body(), "flows_cfs": [1] * 7}))
     assert "missing" in errors(client.post("/predict", json={"forecast_date": "2026-12-04"}))
     r = client.post("/predict", content="{not json", headers={"content-type": "application/json"})
     assert "not valid JSON" in errors(r)
-    r = client.post("/predict", content='{"forecast_date": "2026-12-04", "levels_ft": [NaN, 1, 1, 1, 1, 1, 1, 1]}',
+    r = client.post("/predict", content='{"forecast_date": "2026-12-04", "levels_ft": [NaN, 1, 1, 1, 1, 1, 1, 1], '
+                                        '"flows_cfs": [2e5, 2e5]}',
                     headers={"content-type": "application/json"})
     assert r.status_code == 422
 

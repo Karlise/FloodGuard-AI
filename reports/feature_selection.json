@@ -6,7 +6,8 @@
     "stage_change_1d",
     "day_of_year_sin",
     "day_of_year_cos",
-    "stage_lag_7d"
+    "stage_lag_7d",
+    "discharge_growth_1d"
   ],
   "dropped_features": {
     "discharge_cfs": {
@@ -63,7 +64,7 @@
     "test": 0.0122
   },
   "correlation": {
-    "pairs": 136,
+    "pairs": 153,
     "pairs_abs_r_ge_0.95": 30,
     "level_vs_flow_r": 0.99,
     "abs_r_with_target": {
@@ -83,7 +84,8 @@
       "day_of_year_sin": 0.138,
       "stage_change_1d": 0.097,
       "day_of_year_cos": 0.073,
-      "history_incomplete": 0.029
+      "history_incomplete": 0.029,
+      "discharge_growth_1d": 0.019
     }
   },
   "outliers_iqr_kept": [

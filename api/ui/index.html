@@ -59,8 +59,10 @@
   .cell input.warn { border-color: var(--amber); }
   .msg { font-size: 12px; margin-top: 3px; line-height: 1.35; }
   .msg.err { color: var(--red); } .msg.warn { color: var(--amber); }
-  #dateMsg:empty { display: none; } #dateMsg { margin-top: 6px; font-size: 13px; }
-  .na { color: var(--muted); font-size: 12.5px; padding-top: 10px; display: block; text-align: right; }
+  .flowinfo { vertical-align: middle; padding: 8px 4px 8px 10px; }
+  .flowinfo div { border: 1.5px dashed var(--line); border-radius: 10px; padding: 14px 16px;
+                  color: var(--muted); font-size: 13px; line-height: 1.5; }
+  .flowinfo b { display: block; color: var(--ink); margin-bottom: 4px; }
   .unit { color: var(--muted); font-weight: 400; }
   .actions { display: flex; gap: 10px; align-items: center; margin-top: 14px; flex-wrap: wrap; }
   .btn { font: inherit; font-weight: 600; border-radius: 9px; padding: 10px 18px; border: 1px solid transparent; cursor: pointer; }
@@ -80,7 +82,7 @@
   .legend i { display: inline-block; width: 18px; vertical-align: middle; margin-right: 5px; border-top: 3px solid; }
   #result[hidden], #placeholder[hidden] { display: none; }
   .verdict { border-radius: 11px; padding: 16px 18px; display: flex; gap: 14px; align-items: center; }
-  .verdict.high { background: var(--red-soft); color: var(--red); }
+  .verdict.high, .verdict.flooding { background: var(--red-soft); color: var(--red); }
   .verdict.elevated { background: var(--amber-soft); color: var(--amber); }
   .verdict.low { background: var(--green-soft); color: var(--green); }
   .verdict svg { flex: none; }
@@ -130,14 +132,10 @@
 <main>
   <section>
     <div class="card">
-      <h2><span class="step">1</span>Which day do you want to check?</h2>
-      <p class="hint">FloodGuard-AI tells you whether the river will be at or above the <b>42 ft flood stage</b> on that day.</p>
-      <div class="row">
-        <label class="sr" for="fdate">Date to check</label>
-        <input type="date" id="fdate" required aria-describedby="dateMsg">
-        <div class="chips" id="dayChips" aria-label="Quick dates"></div>
-      </div>
-      <div id="dateMsg" class="msg err" role="alert"></div>
+      <h2><span class="step">1</span>Your 3-day flood forecast</h2>
+      <p class="hint" id="forecastHint" style="margin-bottom:0">Enter the river readings up to today. FloodGuard-AI tells you
+        whether the river will be at or above the <b>42 ft flood stage</b> 3 days from today.</p>
+      <input type="hidden" id="fdate">
       <div class="timeline" aria-hidden="true">
         <div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div>
         <div class="gap"></div><div class="gap"></div><div class="target"></div>
@@ -157,7 +155,7 @@
       </div>
       <form id="form" novalidate autocomplete="off">
         <table>
-          <thead><tr><th style="width:45%">Day</th><th>River level <span class="unit">(ft)</span></th></tr></thead>
+          <thead><tr><th style="width:27%">Day</th><th style="width:33%">River level <span class="unit">(ft)</span></th><th>River flow <span class="unit">(ft³/s), last 2 days</span></th></tr></thead>
           <tbody id="rows"></tbody>
         </table>
         <div class="actions">
@@ -166,7 +164,7 @@
           <span class="progress" id="progress" aria-live="polite"></span>
         </div>
         <div id="formErr" class="alert" role="alert" hidden></div>
-        <p class="tip">Tips: <kbd>Enter</kbd> jumps to the next box. You can paste a column of levels copied from a spreadsheet into any box.</p>
+        <p class="tip">Tips: <kbd>Enter</kbd> jumps to the next box. You can paste a column of levels copied from a spreadsheet into any box. Flow is only needed for the last 2 days and may contain commas, e.g. 426,000.</p>
       </form>
     </div>
   </section>
@@ -181,7 +179,7 @@
     <div class="card" aria-live="polite">
       <div id="placeholder" class="empty">
         <svg width="46" height="46" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 4 7v8c0 7.5 5.1 13.3 12 15 6.9-1.7 12-7.5 12-15V7z" fill="var(--soft)" stroke="var(--line)"/></svg>
-        <p>Fill in the 8 river levels (or load an example) and press <b>Check flood risk</b>.</p>
+        <p>Fill in the 8 river levels and 2 river flows (or load an example) and press <b>Check flood risk</b>.</p>
       </div>
       <div id="result" hidden></div>
     </div>
@@ -197,15 +195,17 @@
 <footer>FloodGuard-AI · student project (Advanced Applied AI, Week 1). Advisory only: always follow official National Weather Service flood warnings. Data: U.S. Geological Survey (public domain).</footer>
 
 <script>
-const N = 8, H = 3, STAGE = 42;
+const N = 8, NF = 2, H = 3, STAGE = 42;   // 8 levels; flow only for the last 2 days
 // defaults; replaced by the server's own rules from /model-info so page and API always agree
-const RULES = { levelMin: 0, levelMax: 80, jump: 15, seenLevel: [10.02, 50.56], seenJump: 10.24 };
-const EXAMPLES = {   // real USGS daily mean river levels (ft), oldest first
-  mar21: [18.53, 19.48, 20.93, 24.48, 27.32, 28.66, 31.04, 36.81],
-  feb25: [35.93, 37.67, 38.35, 37.89, 36.16, 33.32, 32.47, 37.26],
-  apr25: [15.92, 14.88, 14.41, 16.72, 20.3, 21.23, 24.77, 33.16],
-  jul24: [11.44, 11.27, 11.11, 11.74, 11.77, 11.43, 11.22, 11.02],
+const RULES = { levelMin: 0, levelMax: 80, jump: 15, flowMin: 1000, flowMax: 2000000,
+                seenLevel: [10.02, 50.56], seenJump: 10.24, seenFlow: [1570, 761000] };
+const EXAMPLES = {   // real USGS daily means, oldest first: 8 levels (ft), flow (ft³/s) of the last 2 days
+  mar21: { levels: [18.53, 19.48, 20.93, 24.48, 27.32, 28.66, 31.04, 36.81], flows: [312000, 426000] },
+  feb25: { levels: [35.93, 37.67, 38.35, 37.89, 36.16, 33.32, 32.47, 37.26], flows: [359000, 435000] },
+  apr25: { levels: [15.92, 14.88, 14.41, 16.72, 20.3, 21.23, 24.77, 33.16], flows: [249000, 354000] },
+  jul24: { levels: [11.44, 11.27, 11.11, 11.74, 11.77, 11.43, 11.22, 11.02], flows: [19500, 14800] },
 };
+const hasFlow = i => i >= N - NF;
 
 const $ = s => document.querySelector(s);
 const byId = id => document.getElementById(id);
@@ -226,7 +226,14 @@ function buildRows() {
     const tr = document.createElement("tr"); if (i === N - 1) tr.className = "last";
     tr.innerHTML = `<td class="date" id="d${i}"></td>
       <td class="cell"><label class="sr" for="L${i}">River level, day ${i + 1}</label>
-        <input id="L${i}" inputmode="decimal" placeholder="e.g. 24.5" aria-describedby="mL${i}"><div class="msg" id="mL${i}"></div></td>`;
+        <input id="L${i}" inputmode="decimal" placeholder="e.g. 24.5" aria-describedby="mL${i}"><div class="msg" id="mL${i}"></div></td>
+      ${!hasFlow(i) ? (i === 0 ? `<td class="flowinfo" rowspan="${N - NF}"><div>
+        <b>Flow is only needed for the last 2 days.</b>
+        FloodGuard-AI looks at how fast the flow grew from yesterday to today.
+        Older flows say the same thing as the river levels, so the model does not use them.</div></td>` : "")
+      : `<td class="cell">${hasFlow(i) ? `<label class="sr" for="F${i}">River flow, day ${i + 1}</label>
+        <input id="F${i}" inputmode="numeric" placeholder="e.g. 250000" aria-describedby="mF${i}"><div class="msg" id="mF${i}"></div>`
+        : ""}</td>`}`;
     tb.appendChild(tr);
   }
   document.querySelectorAll(".cell input").forEach(inp => {
@@ -238,25 +245,31 @@ function buildRows() {
 function onEdit() { hideFormError(); if (lastResult) resetResult(); refresh(); }
 function moveDown(inp) {
   const kind = inp.id[0], i = +inp.id.slice(1);
-  const next = byId(`${kind}${i + 1}`) || byId("go");
+  const next = byId(`${kind}${i + 1}`) || (kind === "L" ? byId(`F${N - NF}`) : byId("go"));
   if (next && !next.disabled) next.focus();
 }
 function onPaste(e) {
   const text = (e.clipboardData || window.clipboardData).getData("text");
   if (!/[\n\t;]/.test(text.trim())) return;                 // a single value: normal paste
   e.preventDefault();
-  const lines = text.trim().split(/\r?\n/).map(l => l.split(/\t|;/)[0].trim());
-  let i = +e.target.id.slice(1);
-  for (const v of lines) { if (i >= N) break; setVal(`L${i}`, v); i++; }
+  const lines = text.trim().split(/\r?\n/).map(l => l.split(/\t|;/).map(v => v.trim()));
+  const kind = e.target.id[0]; let i = +e.target.id.slice(1);
+  for (const cols of lines) {                                 // one column, or two columns: level and flow
+    if (i >= N) break;
+    if (kind === "L") { setVal(`L${i}`, cols[0]); if (cols.length > 1) setVal(`F${i}`, cols[1]); }
+    else setVal(`F${i}`, cols[0]);
+    i++;
+  }
   onEdit();
 }
 function setVal(id, v) { const el = byId(id); if (el) el.value = v; }
 
 // ---------- validation (same rules as the API) ----------
-function parse(raw) {
-  const s = raw.trim();
+function parse(raw, kind = "L") {
+  let s = raw.trim();
   if (!s) return { empty: true };
-  if (/^-?\d+,\d+$/.test(s)) return { err: "Use a dot for decimals, e.g. 24.5" };
+  if (kind === "F") s = s.replace(/[,\s_']/g, "");            // 426,000 or 426 000 -> 426000
+  else if (/^-?\d+,\d+$/.test(s)) return { err: "Use a dot for decimals, e.g. 24.5" };
   if (!/^[+-]?(\d+\.?\d*|\.\d+)$/.test(s))
     return { err: /[a-z]/i.test(s) ? "Numbers only: letters are not allowed" : "Not a valid number" };
   return { v: parseFloat(s) };
@@ -275,6 +288,20 @@ function check() {
     else if (v < RULES.seenLevel[0] || v > RULES.seenLevel[1]) s.warn = `Unusual: outside ${RULES.seenLevel[0]}–${RULES.seenLevel[1]} ft seen in training`;
     if (!s.err) L[i] = v;
   }
+  const F = Array(N).fill(null);
+  for (let i = N - NF; i < N; i++) {
+    const id = `F${i}`, p = parse(byId(id).value, "F"), s = st[id] = {};
+    if (p.empty) continue;
+    filled++;
+    if (p.err) { s.err = p.err; continue; }
+    const v = p.v;
+    if (v > 0 && v < RULES.flowMin) s.err = "Too low for the Ohio River. Flow is in ft³/s, e.g. 150000. Did you type thousands?";
+    else if (v < RULES.flowMin || v > RULES.flowMax) s.err = `Must be between ${RULES.flowMin.toLocaleString()} and ${RULES.flowMax.toLocaleString()} ft³/s`;
+    else if (v < RULES.seenFlow[0] || v > RULES.seenFlow[1]) s.warn = "Unusual: outside the range seen in training";
+    if (!s.err) F[i] = v;
+    if (!s.err && L[i] != null && L[i] >= 35 && v < 60000)
+      s.err = `Too low for a river at ${L[i]} ft: high water always comes with high flow`;
+  }
   for (let i = 1; i < N; i++) {                              // one-day jumps
     if (L[i] == null || L[i - 1] == null) continue;
     const j = L[i] - L[i - 1], t = `${j > 0 ? "+" : ""}${j.toFixed(1)} ft`;
@@ -282,7 +309,7 @@ function check() {
     else if (Math.abs(j) > RULES.seenJump) st[`L${i}`].warn = `${t} in one day is very large: please double-check`;
   }
   const errors = Object.values(st).filter(s => s.err).length;
-  return { st, filled, errors, L, total: N };
+  return { st, filled, errors, L, F, total: N + NF };
 }
 function refresh() {
   const r = check();
@@ -296,46 +323,31 @@ function refresh() {
   byId("go").disabled = !ok;
   const p = byId("progress");
   p.textContent = r.errors ? `${r.errors} value${r.errors > 1 ? "s" : ""} to fix` :
-    !dateOk ? "Fix the date first" : r.filled < r.total ? `${r.filled} of ${r.total} values entered` : "All values look good ✓";
+    !dateOk ? "Waiting for the server…" : r.filled < r.total ? `${r.filled} of ${r.total} values entered` : "All values look good ✓";
   p.className = "progress " + (r.errors || !dateOk ? "bad" : ok ? "ok" : "");
   drawChart(r.L, lastResult);
   return r;
 }
 
 // ---------- dates ----------
+// FloodGuard-AI always looks exactly 3 days ahead: readings end today, the forecast is for today + 3 days.
 function forecastDate() { return parseIso(byId("fdate").value); }
-function checkDate() {
-  const raw = byId("fdate").value, d = parseIso(raw); let err = "";
-  if (!raw) err = "Choose the date you want to check.";
-  else if (!d) err = "Write the date as YYYY-MM-DD.";
-  else if (d < TODAY) err = `The date must be today (${fmtDate(TODAY)}) or later: past days can't be forecast.`;
-  else if (d > addDays(TODAY, H)) err = `The latest date you can check is ${fmtDate(addDays(TODAY, H))}. FloodGuard-AI looks 3 days past your last reading, and readings can't be from the future.`;
-  byId("dateMsg").textContent = err;
-  byId("fdate").setAttribute("aria-invalid", err ? "true" : "false");
-  return !err;
-}
+function checkDate() { return !!forecastDate(); }
 function updateDates() {
   if (lastResult) resetResult();
-  const d = checkDate() ? forecastDate() : addDays(TODAY, H), last = addDays(d, -H), first = addDays(last, -(N - 1));
+  const d = forecastDate(), last = addDays(d, -H), first = addDays(last, -(N - 1));
   for (let i = 0; i < N; i++)
-    byId(`d${i}`).innerHTML = `${fmtDate(addDays(first, i))}<small>${i === N - 1 ? "last reading day" : `day ${i + 1}`}</small>`;
-  byId("tlRead").textContent = `readings ${fmtDate(first)} – ${fmtDate(last)}`;
+    byId(`d${i}`).innerHTML = `${fmtDate(addDays(first, i))}<small>${i === N - 1 ? "today (last reading)" : `day ${i + 1}`}</small>`;
+  byId("tlRead").textContent = `readings ${fmtDate(first)} – today`;
   byId("tlTarget").textContent = fmtDate(d);
-  byId("readHint").innerHTML = `Daily mean values from USGS gauge 03303280, oldest first: <b>${esc(fmtDate(first))} to ${esc(fmtDate(last))}</b>. ` +
-    `The last reading day is 3 days before ${esc(fmtDate(d))}.`;
-  document.querySelectorAll("#dayChips .chip").forEach(c => c.setAttribute("aria-pressed", String(c.dataset.v === byId("fdate").value)));
+  byId("forecastHint").innerHTML = `Enter the river readings up to today (<b>${esc(fmtDate(last))}</b>). FloodGuard-AI tells you
+    whether the river will be at or above the <b>42 ft flood stage</b> on <b>${esc(longDate(d))}</b>, 3 days from today.`;
+  byId("readHint").innerHTML = `Daily mean values from USGS gauge 03303280, oldest first: <b>${esc(fmtDate(first))} to today, ` +
+    `${esc(fmtDate(last))}</b>.`;
   refresh();
 }
 function setupDates() {
-  const f = byId("fdate"), keep = parseIso(f.value);
-  f.min = iso(TODAY); f.max = iso(addDays(TODAY, H));
-  if (!keep || keep < TODAY || keep > addDays(TODAY, H)) f.value = iso(addDays(TODAY, H));
-  const chips = byId("dayChips"); chips.innerHTML = "";
-  ["Today", "Tomorrow", "In 2 days", "In 3 days"].forEach((t, k) => {
-    const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = t;
-    b.dataset.v = iso(addDays(TODAY, k)); b.onclick = () => { f.value = b.dataset.v; updateDates(); };
-    chips.appendChild(b);
-  });
+  byId("fdate").value = iso(addDays(TODAY, H));
   updateDates();
 }
 
@@ -366,7 +378,7 @@ function drawChart(L, result) {
          `<circle cx="${x(n - 1)}" cy="${y(proj)}" r="3.5" fill="${c("--muted")}"><title>${proj} ft if the last day's change continued</title></circle>`;
   L.forEach((v, i) => { if (v != null) g += `<circle cx="${x(i)}" cy="${y(v)}" r="${i === N - 1 ? 4.5 : 3.2}" fill="${c("--card")}" stroke="${c("--blue")}" stroke-width="2"><title>${v} ft</title></circle>`; });
   if (result) {
-    const col = c(result.risk_band === "high" ? "--red" : result.risk_band === "elevated" ? "--amber" : "--green");
+    const col = c(result.high_risk ? "--red" : result.risk_band === "elevated" ? "--amber" : "--green");
     g += `<circle cx="${x(n - 1) - 18}" cy="${m.t + 22}" r="17" fill="${col}"/><text x="${x(n - 1) - 18}" y="${m.t + 26.5}" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">${Math.round(result.probability * 100)}%</text>`;
   } else g += `<text x="${x(n - 1) - 18}" y="${m.t + 30}" font-size="22" font-weight="700" text-anchor="middle" fill="${c("--muted")}">?</text>`;
   svg.innerHTML = g;
@@ -379,16 +391,16 @@ function showFormErrors(details) {
   box.innerHTML = "<b>Please fix:</b><ul>" + details.map(d => `<li>${esc(d.message)}</li>`).join("") + "</ul>";
   box.hidden = false;
   for (const d of details) {                    // put the server's message next to the box it belongs to
-    const m = /^levels_ft\.(\d+)$/.exec(d.field);
+    const m = /^(levels_ft|flows_cfs)\.(\d+)$/.exec(d.field);
     if (!m) continue;
-    const id = "L" + m[1];
+    const id = m[1] === "levels_ft" ? "L" + m[2] : "F" + (+m[2] + N - NF);
     if (byId(id)) { byId(id).classList.add("err"); byId("m" + id).textContent = d.message; byId("m" + id).className = "msg err"; }
   }
 }
 byId("form").addEventListener("submit", async e => {
   e.preventDefault();
   const r = refresh(); if (byId("go").disabled) return;
-  const body = { forecast_date: byId("fdate").value, levels_ft: r.L };
+  const body = { forecast_date: byId("fdate").value, levels_ft: r.L, flows_cfs: r.F.slice(N - NF) };
   const btn = byId("go"); btn.disabled = true; btn.textContent = "Checking…";
   try {
     const res = await fetch("/predict", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -401,11 +413,13 @@ byId("form").addEventListener("submit", async e => {
 });
 
 const ICONS = {
+  flooding: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12c2 0 2-2 4-2s2 2 4 2 2-2 4-2 2 2 4 2 2-2 4-2M2 17c2 0 2-2 4-2s2 2 4 2 2-2 4-2 2 2 4 2 2-2 4-2M12 3v5M9.5 5.5 12 8l2.5-2.5"/></svg>',
   high: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>',
   elevated: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 16.5h.01"/></svg>',
   low: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m8 12.5 2.8 2.8L16 10"/></svg>',
 };
 const NEXT = {
+  flooding: "The river is already above flood stage. Stay away from flooded areas, move to higher ground if told to, and follow local emergency and National Weather Service instructions.",
   high: "Prepare now: move valuables and vehicles away from low ground, review your flood plan and follow National Weather Service updates.",
   elevated: "Not a warning, but the river is moving toward flood level. Check again with tomorrow's reading.",
   low: "No flood expected on this day from these readings. Keep an eye on official forecasts during wet weather.",
@@ -413,8 +427,12 @@ const NEXT = {
 function showResult(o, L) {
   lastResult = o;
   const pct = Math.round(o.probability * 1000) / 10, thr = Math.round(o.decision_threshold * 100), band = o.risk_band;
-  const colour = `var(--${band === "high" ? "red" : band === "elevated" ? "amber" : "green"})`;
-  const sub = band === "high" ? "The river is likely to reach flood stage" : band === "elevated" ? "Elevated: watch the river" : "The river is expected to stay below flood stage";
+  const colour = `var(--${band === "high" || band === "flooding" ? "red" : band === "elevated" ? "amber" : "green"})`;
+  const sub = band === "flooding" ? `Flooding now: the river is already at ${o.last_level_ft} ft, above the 42 ft flood stage`
+    : band === "high" ? "The river is likely to reach flood stage" : band === "elevated" ? "Elevated: watch the river"
+    : "The river is expected to stay below flood stage";
+  const note = band === "flooding" && o.probability < o.decision_threshold
+    ? `<p class="progress" style="margin:4px 0 0">The 3-day model alone gives ${pct}% (below its ${thr}% line), but a river that is already flooding always gets a warning.</p>` : "";
   const ch = o.change_last_day_ft;
   byId("result").innerHTML = `
     <div class="verdict ${band}">${ICONS[band]}<div><h3>${esc(o.flood_risk)}</h3><p><b>${esc(sub)}</b><br>${esc(longDate(parseIso(o.forecast_date)))}</p></div></div>
@@ -424,6 +442,7 @@ function showResult(o, L) {
       <div class="track"><div class="fill" style="background:${colour}"></div><div class="thr" style="left:${thr}%"></div></div>
       <div class="scale"><span style="left:0">0%</span><span style="left:50%">50%</span><span style="left:${thr}%">${thr}%</span></div>
     </div>
+    ${note}
     <p style="margin:8px 0 0">${esc(NEXT[band])}</p>
     <div class="facts">
       <div class="fact"><b>${o.last_level_ft} ft</b><span>level on ${esc(fmtDate(parseIso(o.readings_to)))}</span></div>
@@ -447,15 +466,15 @@ function resetResult() {               // inputs changed: the old answer no long
 
 // ---------- examples, clear ----------
 document.querySelectorAll("[data-ex]").forEach(b => b.addEventListener("click", () => {
-  EXAMPLES[b.dataset.ex].forEach((v, i) => setVal(`L${i}`, v));
+  const ex = EXAMPLES[b.dataset.ex];
+  ex.levels.forEach((v, i) => setVal(`L${i}`, v));
+  ex.flows.forEach((v, i) => setVal(`F${N - NF + i}`, v.toLocaleString("en-US")));
   onEdit(); byId("go").focus();
 }));
 byId("clear").addEventListener("click", () => {
   document.querySelectorAll(".cell input").forEach(i => { i.value = ""; });
   onEdit(); resetResult(); byId("L0").focus();
 });
-byId("fdate").addEventListener("input", updateDates);
-byId("fdate").addEventListener("change", updateDates);
 
 // ---------- server info ----------
 async function loadInfo() {
@@ -466,14 +485,15 @@ async function loadInfo() {
     const t = parseIso(info.today); if (t) TODAY = t;
     const ir = info.input_rules, seen = info.input_ranges_seen_in_training;
     Object.assign(RULES, { levelMin: ir.levels_ft.min, levelMax: ir.levels_ft.max, jump: ir.levels_ft.max_daily_change,
-      seenLevel: seen.level_ft, seenJump: seen.daily_level_change_ft });
+      flowMin: ir.flows_cfs.min, flowMax: ir.flows_cfs.max,
+      seenLevel: seen.level_ft, seenJump: seen.daily_level_change_ft, seenFlow: seen.flow_cfs });
     const te = info.test, cv = info.cv_train, p = v => Number(v).toFixed(2);
     const ev = info.test_flood_events.map(e => `<tr><td>${esc(e.flood_start)} → ${esc(e.flood_end)}</td><td>${e.peak_ft} ft</td><td>${e.flood_days_warned} of ${e.flood_days}</td><td>${e.days_of_notice_before_start ?? "–"} day${e.days_of_notice_before_start === 1 ? "" : "s"}</td></tr>`).join("");
     byId("about").innerHTML = `
       <p><b>Question:</b> ${esc(info.question)}</p>
-      <p><b>How:</b> from your 8 days of river levels it computes ${info.features.length} features
-      (level now, rise over the last day, level a week ago, time of year). They were kept from 16 engineered features
-      because their correlation with each other is at most 0.7. A ${esc(info.model)} model
+      <p><b>How:</b> from your 8 days of river levels and 2 days of flow it computes ${info.features.length} features
+      (level now, rise over the last day, level a week ago, time of year, how fast the flow is growing). They were kept
+      from 17 engineered features because their correlation with each other is at most 0.7. A ${esc(info.model)} model
       trained on 2000–2020 turns them into a probability and warns from ${Math.round(info.decision_threshold * 100)}%.
       That threshold maximises <b>F2</b>, a score that counts catching floods (recall) twice as much as avoiding false alarms
       (precision), because a missed flood is worse than a false alarm.</p>
@@ -485,6 +505,8 @@ async function loadInfo() {
         <tr><td>Accuracy</td><td>${p(cv.accuracy)}</td><td>${p(te.accuracy)}</td></tr></tbody></table>
       <p style="margin-top:12px"><b>Real floods in the test years</b></p>
       <table class="mtable"><thead><tr><th>Flood</th><th>Peak</th><th>Flood days warned</th><th>Notice before start</th></tr></thead><tbody>${ev}</tbody></table>
+      <p style="margin-top:12px"><b>Safety rule:</b> if the last reading is already 42 ft or more, the river is flooding
+      now and the app always warns, whatever the 3-day probability.</p>
       <p style="margin-top:12px"><b>Limits:</b> one gauge and daily means only. A very sudden rise can be flagged late.
       About 4 false alarms a year in the test years. Advisory only.</p>`;
   } catch {

@@ -23,6 +23,7 @@ import joblib
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
@@ -98,6 +99,10 @@ def main():
                   **{f"{n} probability": fitted[n].predict_proba(X_te)[:, 1].round(4) for n in MODELS}}
                  ).to_csv(OUT / "test_predictions.csv", index=False, date_format="%Y-%m-%d")
 
+    # the web app adds one safety rule: if the river is ALREADY at or above flood stage, it always warns
+    app = {part: scores(y, np.maximum(pred[chosen][part], (X["stage_ft"] >= FLOOD_STAGE_FT).astype(int)))
+           for part, X, y in (("train", X_tr, y_tr), ("test", X_te, y_te))}
+
     # lead time on the real floods of the test years
     daily = pd.read_csv(PROCESSED_DIR / "daily_observations.csv", parse_dates=["date"]).set_index("date")
     events = lead_time(test.date, pred[chosen]["test"], daily.stage_ft)
@@ -115,10 +120,15 @@ def main():
         "main_metric": f"F{BETA}", "trained_on": "2000-2020 (train years)",
         "input_ranges_seen_in_training": {
             "level_ft": [round(float(hist.stage_ft.min()), 2), round(float(hist.stage_ft.max()), 2)],
-            "daily_level_change_ft": round(float(hist.stage_ft.diff().abs().max()), 2)},
+            "daily_level_change_ft": round(float(hist.stage_ft.diff().abs().max()), 2),
+            "flow_cfs": [round(float(hist.discharge_cfs.min())), round(float(hist.discharge_cfs.max()))],
+            "daily_flow_growth": [round(float(v), 3) for v in np.log(hist.discharge_cfs / hist.discharge_cfs.shift(1))
+                                  .quantile([0, 1])]},
         "cv_train": {k: round(float(v), 4) for k, v in cv_table.loc[chosen].items() if v is not None},
         "train": {k: round(float(v), 4) for k, v in train_table.loc[chosen].items()},
         "test": {k: round(float(v), 4) for k, v in test_table.loc[chosen].items()},
+        "app_flooding_now_rule": {"rule": f"warn whenever the last reading is >= {FLOOD_STAGE_FT:g} ft",
+                                  **{part: {k: round(float(v), 4) for k, v in sc.items()} for part, sc in app.items()}},
         "test_flood_events": [{k: (str(v) if isinstance(v, date) else v) for k, v in row.items()}
                               for row in events.astype(object).where(events.notna(), None).to_dict("records")],
         "model_file": MODEL_FILE.name if chosen in fitted else None,
@@ -156,7 +166,10 @@ def main():
         "## Train cross-validation (used to decide)\n" + fmt(cv_table) +
         "\n\n## Train set (fit check)\n" + fmt(train_table) + "\n\n## Test 2021–2025 (used once)\n" + fmt(test_table) +
         "\n\n## Lead time on the real floods of 2021–2025 (chosen model)\n```\n" + events.to_string(index=False) +
-        "\n```\n\n## Settings\n" +
+        "\n```\n\n## The web app's safety rule\nIf the last reading is already at or above 42 ft the app always "
+        "warns (the river is flooding now). Model + rule on test 2021–2025: " +
+        ", ".join(f"{k} {app['test'][k]:.3f}" for k in ("precision", "recall", "f1", "f2")) +
+        f", false alarms {app['test']['FP']}, missed {app['test']['FN']}.\n\n## Settings\n" +
         "\n".join(f"- **{n}**: {info[n]['params']}, threshold {info[n]['threshold']}" for n in CANDIDATES) +
         "\n\n![metrics](figures/model_selection_metrics.png)\n\n"
         "![confusion matrices](figures/model_selection_confusion_matrices.png)\n")
@@ -166,6 +179,7 @@ def main():
     print("\nTEST:"); print(test_table[cols].astype(float).round(3))
     print("\nLEAD TIME:"); print(events.to_string(index=False))
     print(f"\nDECISION: {chosen} - {reason}")
+    print("APP (model + flooding-now rule), test:", {k: round(float(v), 3) for k, v in app["test"].items()})
     return {"chosen": chosen, "reason": reason, "cv": cv_table, "train": train_table, "test": test_table,
             "info": info, "events": events}
 

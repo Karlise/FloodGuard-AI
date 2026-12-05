@@ -25,7 +25,7 @@ REPORT = REPORTS_DIR / "cleaning_report.json"
 OBSERVATIONS = PROCESSED_DIR / "daily_observations.csv"
 
 MISSING_FLAG = "history_incomplete"            # 1 = some past values were missing and filled
-MODEL_FEATURES = FEATURES + [MISSING_FLAG]     # candidate model inputs (17 columns)
+MODEL_FEATURES = FEATURES + [MISSING_FLAG]     # candidate model inputs (18 columns)
 LEAKY_COLUMNS = [FUTURE_STAGE, "target_date"]        # the level / date of day t+3: never a feature
 INFO_COLUMNS = ["date", "flood_stage_today", "quality_flag"]  # kept for evaluation, NOT features
 
@@ -79,6 +79,7 @@ def apply_cleaning(df, medians):
     out["stage_max_7d"] = out["stage_max_7d"].fillna(week.max(axis=1))
     flow = out[["discharge_cfs", "discharge_lag_1d"]].mean(axis=1)
     out["discharge_lag_1d"] = out["discharge_lag_1d"].fillna(out["discharge_cfs"])
+    out["discharge_growth_1d"] = out["discharge_growth_1d"].fillna(np.log(out["discharge_cfs"] / out["discharge_lag_1d"]))
     out["discharge_mean_3d"] = out["discharge_mean_3d"].fillna(flow)
     out["discharge_mean_7d"] = out["discharge_mean_7d"].fillna(flow)
 

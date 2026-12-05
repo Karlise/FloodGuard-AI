@@ -82,6 +82,7 @@ def test_final_model_decision_follows_the_f2_rule():
     winners = cv[(cv.index != BASELINE) & (cv.f2 > cv.loc[BASELINE, "f2"] + MARGIN)]
     assert meta["model"] == (winners.f2.idxmax() if len(winners) else BASELINE)
     assert meta["horizon_days"] == 3 and meta["main_metric"] == "F2" and MODEL_FILE.exists()
+    assert meta["app_flooding_now_rule"]["test"]["recall"] >= meta["test"]["recall"]   # the rule can only add warnings
     assert len(meta["test_flood_events"]) >= 1
 
 
