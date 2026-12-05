@@ -16,3 +16,10 @@ __pycache__/
 .DS_Store
 .ipynb_checkpoints/
 FloodGuard-AI/
+.venv-backup/
+
+.venv/
+.venv-backup/
+.venv-old-*/
+.venv-failed-*/
+/FloodGuard-AI/
